@@ -128,7 +128,7 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
 @media (prefers-reduced-motion:reduce){ *{transition:none!important; animation:none!important} }
 @media (prefers-reduced-motion:no-preference){ .sw,.it{transition:transform .12s, box-shadow .12s} .pc.win{animation:glow 1.6s ease-in-out infinite alternate} @keyframes glow{to{box-shadow:0 0 0 6px color-mix(in srgb, var(--gold) 25%, transparent)}} }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 </head>
 <body>
 
@@ -161,7 +161,7 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
     <p class="hint" id="entryHint"></p>
   </section>
 
-  <div class="note" id="hostNote" hidden><b>Ti si domaćin.</b> Svi se spajaju preko tvog mobitela, zato drži igru otvorenu na ekranu dok igrate. Ako odeš u drugu aplikaciju ili zaključaš mobitel, vrati se ovdje i salon će se sam ponovno otvoriti za nove igrače.</div>
+  <div class="note" id="hostNote" hidden><b>Ti si domaćin.</b> Ti pokrećeš glasanje i nove runde. Ako odeš u drugu aplikaciju ili zaključaš mobitel, ostali čekaju dok se ne vratiš, a igra se sama nastavi.</div>
 
   <!-- SALON -->
   <div class="salon" id="salon" hidden>
@@ -434,94 +434,159 @@ let myCtl = {round:1, phase:'style', theme:Math.floor(Math.random()*THEMES.lengt
 const look = () => me.looks[me.g];
 const saveMe = () => store.set('salon.me', {nick:me.nick, g:me.g, looks:me.looks});
 
-/* ---------------- networking: one phone hosts, others join by code (PeerJS / WebRTC) ---------------- */
-const PREFIX = 'salonsljokica-v1-';
+/* ---------------- networking: everyone talks through a public MQTT message server over a normal secure web connection ---------------- */
+const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const ROOT = 'salonsljokica/v2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const net = {role:null, peer:null, code:'', conns:new Map(), host:null, players:{}, ctl:null, open:false, bTimer:0};
-const selfId = () => (net.peer && net.peer.id) || 'me';
-const newCode = () => Array.from({length:5}, () => ALPHA[Math.floor(Math.random()*ALPHA.length)]).join('');
+const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n || 10)), b => ALPHA[b % 32]).join('');
+const MYID = rid(10);
+const net = {role:null, client:null, code:'', players:{}, tmap:{}, seen:{}, ctl:null, open:false, sig:false, hostAway:false, bTimer:0, hbTimer:0, joinTimer:0, lastAsk:0};
+const selfId = () => MYID;
+const brokerFor = code => BROKERS[ALPHA.indexOf(code[0]) % BROKERS.length];
+function codeFor(bi){ let c; do { c = rid(5); } while (ALPHA.indexOf(c[0]) % BROKERS.length !== bi); return c; }
+const T = (code, ...p) => ROOT + code + '/' + p.join('/');
+const enc = o => JSON.stringify(o);
+function dec(buf){ try { const s = typeof buf === 'string' ? buf : new TextDecoder().decode(buf); return s.length > 30000 ? null : JSON.parse(s); } catch(e){ return null; } }
+function mq(url, will){ return mqtt.connect(url, {reconnectPeriod:2000, connectTimeout:9000, keepalive:20, clean:true, clientId:'ss_' + MYID + '_' + rid(4), will}); }
+function pub(topic, obj, opts){ const c = net.client; if (c && c.connected) try { c.publish(topic, enc(obj), opts || {qos:0}); } catch(e){} }
+
 function sanitizeP(p){
   if (!p || typeof p !== 'object') return null;
   const nick = cleanNick(p.nick); if (!nick) return null;
   const g = p.g === 'm' ? 'm' : 'f';
-  const v = p.vote && typeof p.vote === 'object' && typeof p.vote.p === 'string' ? {r:Math.floor(Number(p.vote.r)) || 0, p:p.vote.p.slice(0,80)} : null;
+  const v = p.vote && typeof p.vote === 'object' && typeof p.vote.p === 'string' ? {r:Math.floor(Number(p.vote.r)) || 0, p:p.vote.p.slice(0,40)} : null;
   return {nick, g, look:clean(p.look, g), ready:!!p.ready, vote:v};
 }
 const myPresence = () => ({nick:me.nick, g:me.g, look:look(), ready:me.ready, vote:me.vote});
+function publishState(){
+  if (net.role !== 'host' || !net.code) return;
+  const players = Object.entries(net.players).map(([id, p]) => ({id, ...p}));
+  pub(T(net.code, 'state'), {type:'state', players, ctl:myCtl}, {qos:0, retain:true});
+}
 function broadcastSoon(){
   if (net.role !== 'host' || net.bTimer) return;
-  net.bTimer = setTimeout(() => {
-    net.bTimer = 0;
-    const players = Object.entries(net.players).map(([id, p]) => ({id, ...p}));
-    const msg = {type:'state', players, ctl:myCtl};
-    for (const c of net.conns.values()) if (c.open) try { c.send(msg); } catch(e){}
-  }, 60);
+  net.bTimer = setTimeout(() => { net.bTimer = 0; publishState(); }, 120);
 }
 function push(){
   if (!me.joined) return;
-  if (net.role === 'host'){ net.players[selfId()] = {...myPresence(), t:0}; broadcastSoon(); }
-  else if (net.role === 'guest' && net.host && net.host.open){ try { net.host.send({type:'me', p:myPresence()}); } catch(e){} }
+  if (net.role === 'host'){ net.players[MYID] = {...myPresence(), t:0}; broadcastSoon(); }
+  else if (net.role === 'guest' && net.code) pub(T(net.code, 'in', MYID), {type:'me', p:myPresence()});
 }
 function resetNet(){
-  clearTimeout(net.bTimer); clearTimeout(net.rTimer);
-  const old = net.peer;
-  Object.assign(net, {role:null, peer:null, code:'', conns:new Map(), host:null, players:{}, ctl:null, open:false, sig:false, busy:false, bTimer:0, rTimer:0});
-  try { old && old.destroy(); } catch(e){}
+  clearTimeout(net.bTimer); clearInterval(net.hbTimer); clearTimeout(net.joinTimer);
+  const old = net.client;
+  Object.assign(net, {role:null, client:null, code:'', players:{}, tmap:{}, seen:{}, ctl:null, open:false, sig:false, hostAway:false, bTimer:0, hbTimer:0, joinTimer:0, lastAsk:0});
+  try { old && old.end(true); } catch(e){}
 }
 function hint(t, isErr){ const h = $('entryHint'); h.textContent = t; h.classList.toggle('err', !!isErr); }
-function errText(err){
-  const t = err && err.type;
-  if (t === 'peer-unavailable') return 'Nema salona s tim kodom. Provjeri kod ili zamoli domaćina da otvori salon.';
-  if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed') return 'Nema veze s internetom ili poslužiteljem za spajanje. Pokušaj ponovno.';
-  if (t === 'browser-incompatible') return 'Ovaj preglednik ne podržava spajanje. Probaj Chrome ili Safari.';
-  return 'Spajanje nije uspjelo. Pokušaj ponovno.';
-}
+const lockButtons = on => { $('joinBtn').disabled = on; $('hostBtn').disabled = on; };
 function enterSalon(){
   me.joined = true; me.ready = false; me.vote = null;
   tab = me.g === 'f' ? 'sminka' : 'uredi';
   push(); showSalon(true); scrollTo({top:0}); keepAwake();
 }
-function startHost(tries){
-  if (typeof Peer === 'undefined'){ hint('Biblioteka za spajanje se nije učitala. Provjeri internet i osvježi stranicu.', true); return; }
-  resetNet();
-  net.role = 'host'; net.code = newCode(); myCtl = {round:1, phase:'style', theme:Math.floor(Math.random()*THEMES.length)}; lastRound = 1;
-  const peer = new Peer(PREFIX + net.code); net.peer = peer;
-  enterSalon();
-  peer.on('open', () => { if (net.peer !== peer) return; net.open = true; net.sig = true; push(); renderRoom(); });
-  peer.on('error', err => {
-    if (net.peer !== peer) return;
-    if (err.type === 'unavailable-id' && !net.open && (tries || 0) < 4){ startHost((tries || 0) + 1); return; }
-    if (err.type === 'peer-unavailable') return;
-    net.sig = false; renderRoom(); hostReconnect();
-  });
-  peer.on('disconnected', () => { if (net.peer !== peer) return; net.sig = false; renderRoom(); hostReconnect(); });
-  peer.on('connection', conn => {
-    conn.on('open', () => {
-      if (net.conns.size >= MAXP - 1){ try { conn.send({type:'full'}); } catch(e){} setTimeout(() => conn.close(), 600); return; }
-      net.conns.set(conn.peer, conn); broadcastSoon();
+const noLib = () => { hint('Dio igre za spajanje se nije učitao. Provjeri internet i osvježi stranicu.', true); };
+
+/* ----- host ----- */
+async function startHost(){
+  if (typeof mqtt === 'undefined'){ noLib(); return; }
+  resetNet(); lockButtons(true); hint('Otvaram salon…');
+  for (let bi = 0; bi < BROKERS.length; bi++){
+    if (await openHostOn(bi, codeFor(bi))){ lockButtons(false); hint(''); return; }
+  }
+  resetNet(); lockButtons(false);
+  hint('Salon se nije uspio otvoriti. Provjeri internet i pokušaj ponovno.', true);
+}
+function openHostOn(bi, code){
+  return new Promise(res => {
+    const c = mq(BROKERS[bi], {topic:T(code, 'state'), payload:enc({type:'away'}), qos:1, retain:true});
+    let settled = false;
+    const to = setTimeout(() => { if (!settled){ settled = true; try { c.end(true); } catch(e){} res(false); } }, 9000);
+    c.on('connect', () => {
+      if (!settled){
+        settled = true; clearTimeout(to);
+        net.role = 'host'; net.client = c; net.code = code; net.open = true;
+        myCtl = {round:1, phase:'style', theme:Math.floor(Math.random()*THEMES.length)}; lastRound = 1;
+        c.subscribe(T(code, 'in', '+'), {qos:0});
+        net.hbTimer = setInterval(hostTick, 5000);
+        enterSalon(); res(true);
+      }
+      if (net.client === c){ net.sig = true; net.players[MYID] = {...myPresence(), t:0}; publishState(); renderRoom(); }
     });
-    conn.on('data', msg => {
-      if (!net.conns.has(conn.peer) || !msg || msg.type !== 'me') return;
-      const s = sanitizeP(msg.p); if (!s) return;
-      const old = net.players[conn.peer];
-      net.players[conn.peer] = {...s, t: old ? old.t : Date.now()};
-      broadcastSoon(); renderRoom();
-    });
-    const gone = () => { net.conns.delete(conn.peer); delete net.players[conn.peer]; broadcastSoon(); renderRoom(); };
-    conn.on('close', gone); conn.on('error', gone);
+    const down = () => { if (net.client === c){ net.sig = false; renderRoom(); } };
+    c.on('close', down); c.on('offline', down);
+    c.on('error', () => {});
+    c.on('message', (topic, buf) => { if (net.client === c) hostMsg(topic, buf); });
   });
 }
-/* host: keep the "door" (signalling link) open so new players can still find the salon */
-function hostReconnect(){
-  if (net.role !== 'host' || net.rTimer || !net.peer || net.peer.destroyed) return;
-  net.rTimer = setTimeout(() => {
-    net.rTimer = 0;
-    const p = net.peer;
-    if (!p || p.destroyed || !p.disconnected) return;
-    try { p.reconnect(); } catch(e){}
-    setTimeout(() => { if (net.peer === p && p.disconnected) hostReconnect(); }, 4000);
-  }, document.visibilityState === 'visible' ? 300 : 2000);
+function hostMsg(topic, buf){
+  const id = topic.split('/').pop();
+  if (!/^[A-Z0-9]{10}$/.test(id) || id === MYID) return;
+  const m = dec(buf); if (!m) return;
+  if (m.type === 'bye'){ delete net.players[id]; broadcastSoon(); renderRoom(); return; }
+  if (m.type !== 'me') return;
+  const s = sanitizeP(m.p); if (!s) return;
+  if (!net.players[id] && Object.keys(net.players).length >= MAXP){ pub(T(net.code, 'to', id), {type:'full'}); return; }
+  if (!net.tmap[id]) net.tmap[id] = Date.now();
+  net.players[id] = {...s, t:net.tmap[id]}; net.seen[id] = Date.now();
+  broadcastSoon(); renderRoom();
 }
+function hostTick(){
+  const now = Date.now(); let changed = false;
+  for (const id of Object.keys(net.players)){ if (id !== MYID && now - (net.seen[id] || 0) > 40000){ delete net.players[id]; changed = true; } }
+  if (changed){ broadcastSoon(); renderRoom(); }
+}
+
+/* ----- guest ----- */
+function startGuest(code){
+  if (typeof mqtt === 'undefined'){ noLib(); return; }
+  resetNet(); lockButtons(true);
+  net.role = 'guest'; net.code = code;
+  hint('Spajanje na salon ' + code + '…');
+  const c = mq(brokerFor(code), {topic:T(code, 'in', MYID), payload:enc({type:'bye'}), qos:0, retain:false});
+  net.client = c;
+  const fail = why => { if (net.client !== c) return; resetNet(); lockButtons(false); hint(why, true); };
+  net.joinTimer = setTimeout(() => fail(net.hostAway
+    ? 'Domaćin je trenutno izvan igre. Neka vrati igru na ekran, pa pokušaj ponovno.'
+    : 'Nema salona s tim kodom. Provjeri kod ili zamoli domaćina da otvori novi salon.'), 12000);
+  c.on('connect', () => {
+    if (net.client !== c) return;
+    net.sig = true;
+    c.subscribe([T(code, 'state'), T(code, 'to', MYID)], {qos:0});
+    if (net.open) push();
+    renderRoom();
+  });
+  const down = () => { if (net.client === c){ net.sig = false; renderRoom(); } };
+  c.on('close', down); c.on('offline', down);
+  c.on('error', () => {});
+  c.on('message', (topic, buf) => {
+    if (net.client !== c) return;
+    const m = dec(buf); if (!m || typeof m !== 'object') return;
+    if (topic === T(code, 'to', MYID)){
+      if (m.type === 'full'){ const wasIn = me.joined; leave(); lockButtons(false); hint(wasIn ? 'Salon se napunio dok te nije bilo (6/6).' : 'Salon je pun (6/6). Pričekaj da se oslobodi mjesto.', true); }
+      return;
+    }
+    if (m.type === 'closed'){
+      if (me.joined){ leave(); hint('Domaćin je zatvorio salon. Napravi novi ili upiši drugi kod.', true); }
+      else fail('Taj salon je zatvoren. Zamoli domaćina za novi kod.');
+      return;
+    }
+    if (m.type === 'away'){ net.hostAway = true; if (!net.open) hint('Domaćin je trenutno izvan igre, čekam da se vrati…'); renderRoom(); return; }
+    if (m.type !== 'state' || !Array.isArray(m.players)) return;
+    net.hostAway = false;
+    const pl = {};
+    for (const p of m.players.slice(0, 12)){ const s = sanitizeP(p); const t = Number(p && p.t); if (s && typeof p.id === 'string' && Number.isFinite(t)) pl[p.id.slice(0,20)] = {...s, t}; }
+    net.players = pl; net.ctl = cleanCtl(m.ctl);
+    if (!net.open){
+      net.open = true; clearTimeout(net.joinTimer); lockButtons(false); hint('');
+      net.hbTimer = setInterval(() => { if (me.joined) push(); }, 10000);
+      enterSalon();
+    } else if (me.joined && !pl[MYID] && Date.now() - net.lastAsk > 3000){ net.lastAsk = Date.now(); push(); }
+    renderRoom();
+  });
+}
+
+/* ----- both ----- */
 let wake = null;
 async function keepAwake(){
   try { if (me.joined && 'wakeLock' in navigator && document.visibilityState === 'visible' && (!wake || wake.released)) wake = await navigator.wakeLock.request('screen'); } catch(e){}
@@ -529,59 +594,18 @@ async function keepAwake(){
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   keepAwake();
-  if (net.role === 'host' && net.peer && net.peer.disconnected){ clearTimeout(net.rTimer); net.rTimer = 0; hostReconnect(); }
-  if (net.role === 'guest' && me.joined && !net.open && !net.busy) startGuest(net.code, 0, true);
+  const c = net.client;
+  if (c && !c.connected){ try { c.reconnect(); } catch(e){} }
+  else if (me.joined) push();
 });
-
-const SLOW = 'Salon se ne javlja. Domaćin neka vrati igru na ekran (mobitel otključan, igra otvorena), pa pokušaj ponovno.';
-function startGuest(code, attempt, rejoin){
-  attempt = attempt || 0;
-  if (typeof Peer === 'undefined'){ hint('Biblioteka za spajanje se nije učitala. Provjeri internet i osvježi stranicu.', true); return; }
-  const TRIES = 3;
-  resetNet();
-  net.role = 'guest'; net.code = code; net.busy = true;
-  if (rejoin) renderRoom();
-  else {
-    hint(attempt ? `Pokušavam ponovno (${attempt+1}/${TRIES})…` : 'Spajanje na salon ' + code + '…');
-    $('joinBtn').disabled = true; $('hostBtn').disabled = true;
-  }
-  const done = () => { $('joinBtn').disabled = false; $('hostBtn').disabled = false; };
-  const peer = new Peer(); net.peer = peer;
-  let finished = false;
-  const fail = why => {
-    if (finished || net.peer !== peer) return;
-    finished = true; clearTimeout(timer); resetNet();
-    if (attempt + 1 < TRIES){ net.role = 'guest'; net.code = code; net.busy = true; setTimeout(() => startGuest(code, attempt + 1, rejoin), 1500); return; }
-    done();
-    if (rejoin) leave();
-    hint(why, true);
-  };
-  const timer = setTimeout(() => fail(SLOW), 10000);
-  peer.on('error', err => { if (!net.open) fail(err && err.type === 'peer-unavailable' ? SLOW : errText(err)); });
-  peer.on('open', () => {
-    if (net.peer !== peer) return;
-    const conn = peer.connect(PREFIX + code, {reliable:true}); net.host = conn;
-    conn.on('open', () => {
-      if (net.peer !== peer) return;
-      finished = true; clearTimeout(timer); net.open = true; net.busy = false; done(); hint('');
-      if (rejoin && me.joined){ push(); renderRoom(); } else enterSalon();
-    });
-    conn.on('data', msg => {
-      if (!msg || typeof msg !== 'object' || net.peer !== peer) return;
-      if (msg.type === 'full'){ finished = true; clearTimeout(timer); done(); leave(); hint('Salon je pun (6/6). Pričekaj da se oslobodi mjesto.', true); return; }
-      if (msg.type !== 'state' || !Array.isArray(msg.players)) return;
-      const pl = {};
-      for (const p of msg.players.slice(0, 12)){ const s = sanitizeP(p); const t = Number(p && p.t); if (s && typeof p.id === 'string' && Number.isFinite(t)) pl[p.id] = {...s, t}; }
-      net.players = pl; net.ctl = cleanCtl(msg.ctl);
-      renderRoom();
-    });
-    conn.on('close', () => {
-      if (net.peer !== peer || !net.open) return;
-      if (me.joined){ net.open = false; renderRoom(); startGuest(code, 0, true); }
-    });
-  });
-}
 function leave(){
+  const c = net.client;
+  if (c && net.code){
+    if (net.role === 'host') pub(T(net.code, 'state'), {type:'closed'}, {qos:1, retain:true});
+    else pub(T(net.code, 'in', MYID), {type:'bye'});
+  }
+  net.client = null;
+  setTimeout(() => { try { c && c.end(); } catch(e){} }, 400);
   me.joined = false; me.ready = false; me.vote = null;
   try { wake && wake.release(); } catch(e){}
   resetNet(); showSalon(false);
@@ -691,13 +715,12 @@ function renderRoom(){
   const st = state(); syncCtl(st);
   const {players, waiting, leader} = st; const ctl = myCtl;
   $('countChip').textContent = `${players.length}/${MAXP} u salonu`;
-  const hostOk = net.role === 'host' && net.open && net.sig;
-  $('connDot').classList.toggle('on', me.joined && (net.role === 'host' ? hostOk : net.open));
-  $('connTxt').textContent = !me.joined ? 'Nisi u salonu' :
-    net.role === 'host' ? (hostOk ? 'Salon je otvoren' : net.open ? 'Ponovno otvaram vrata…' : 'Otvaranje salona…') :
-    (net.open ? 'Povezano s domaćinom' : 'Ponovno spajanje…');
+  const ok = me.joined && net.sig && !(net.role === 'guest' && net.hostAway);
+  $('connDot').classList.toggle('on', ok);
+  $('connTxt').textContent = !me.joined ? 'Nisi u salonu' : !net.sig ? 'Ponovno spajanje…' :
+    net.role === 'host' ? 'Salon je otvoren' : net.hostAway ? 'Domaćin je izvan igre' : 'Povezano';
   $('hostNote').hidden = !(me.joined && net.role === 'host');
-  $('codeChip').hidden = !(me.joined && net.code && net.open);
+  $('codeChip').hidden = !(me.joined && net.code);
   $('codeTxt').textContent = net.code;
   if (!me.joined) return;
   const amIn = players.some(p => p.me);
@@ -785,7 +808,7 @@ function needNick(){
   if (!n){ hint('Upiši ime da te drugi prepoznaju na pisti.', true); $('nick').focus(); return false; }
   me.nick = n; saveMe(); return true;
 }
-$('hostBtn').addEventListener('click', () => { if (needNick()) startHost(0); });
+$('hostBtn').addEventListener('click', () => { if (needNick()) startHost(); });
 $('joinBtn').addEventListener('click', () => {
   if (!needNick()) return;
   const code = $('code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -800,7 +823,7 @@ $('copyBtn').addEventListener('click', () => {
   if (navigator.share){ navigator.share({title:'Salon Šljokica', text:'Dođi u moj salon! Kod: ' + net.code, url}).catch(() => {}); return; }
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => prompt('Kopiraj poveznicu:', url));
 });
-addEventListener('beforeunload', () => { try { net.peer && net.peer.destroy(); } catch(e){} });
+addEventListener('pagehide', () => { if (me.joined && net.role === 'guest') pub(T(net.code, 'in', MYID), {type:'bye'}); });
 
 /* ---------------- boot ---------------- */
 const hashCode = location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, '');
