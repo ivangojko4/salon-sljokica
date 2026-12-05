@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Salon Šljokica</title>
+<title>Salon Cviki</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap">
@@ -36,6 +36,15 @@ body{margin:0; background:var(--bg); color:var(--ink); font-family:var(--body); 
 .err{color:var(--accent)!important}
 .codechip{font-family:var(--display); letter-spacing:.12em; font-size:15px}
 .chip button{border:0; background:var(--accent); color:var(--accent-ink); border-radius:999px; padding:2px 10px; font-weight:800; font-size:12px}
+.timer{margin-top:6px; font-family:var(--display); font-size:20px; color:var(--violet)}
+.timer.hurry{color:var(--accent)}
+.btn.mini{padding:6px 11px; font-size:14px; border-radius:11px}
+.ctlrow{display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:center; font-weight:800; font-size:14px}
+select{font:inherit; font-weight:800; padding:7px 10px; border-radius:11px; border:2px solid var(--line); background:var(--card); color:var(--ink); max-width:100%}
+.it.tall{width:96px} .it.tall svg{height:110px}
+.model svg{border-radius:20px}
+.wr{position:relative}
+.del{position:absolute; top:-6px; right:-6px; width:26px; height:26px; border-radius:50%; border:0; background:var(--accent); color:var(--accent-ink); font-weight:800; line-height:1}
 @media (max-width:620px){ .join{grid-template-columns:1fr} }
 .wrap{max-width:1080px; margin:0 auto; padding-block:16px 40px;
   padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px));
@@ -136,7 +145,7 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
   <header>
     <div class="brand">
       <svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5Z" fill="var(--gold)"/></svg>
-      <h1>Salon Šljokica</h1>
+      <h1>Salon Cviki</h1>
     </div>
     <div class="chips">
       <span class="chip" id="codeChip" hidden>Kod: <span class="codechip" id="codeTxt"></span><button type="button" id="copyBtn">Kopiraj poveznicu</button></span>
@@ -166,8 +175,9 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
   <!-- SALON -->
   <div class="salon" id="salon" hidden>
     <section class="mirror">
-      <div class="theme"><div class="eb" id="roundTxt">Runda 1 · tema</div><h2 id="themeTxt">Zimska bajka</h2><p id="themeHint"></p></div>
+      <div class="theme"><div class="eb" id="roundTxt">Runda 1 · tema</div><h2 id="themeTxt">Zimska bajka</h2><p id="themeHint"></p><div class="timer" id="timerTxt" hidden></div></div>
       <div class="model" id="model"></div>
+      <div class="ctlrow"><button class="btn soft" id="randBtn" type="button">Iznenadi me</button></div>
       <div class="myname" id="myName"></div>
       <div class="phase" id="phaseBox"></div>
     </section>
@@ -190,33 +200,54 @@ header{display:flex; align-items:center; justify-content:space-between; gap:10px
 (() => {
 /* ---------------- options ---------------- */
 const SKIN = ['#fde3cf','#f6caa6','#e5ad84','#c58a5e','#94603d','#62402a'];
-const HAIRC = ['#2b1d16','#5a3a22','#9a5c2c','#e0b25a','#f6e2a3','#c2452d','#ff6fae','#7b6cf6','#36b5c9','#eeeeee'];
-const EYE = ['#6b4423','#2f7bd1','#3c9a5b','#7a8a96','#8b5cf6'];
-const LIP = ['#d65a6f','#ff2d55','#a0173f','#f49a9a','#c77dff','#ff9f68','#6a1b9a','#b5651d'];
-const SHADOW = ['#c77dff','#5b8def','#ff8fab','#ffd166','#3fc7a0','#8d6e63'];
-const CLOTH = ['#ff6f91','#ffc75f','#4ecdc4','#5b8def','#9b5de5','#2d2d3a','#ffffff','#e63946','#80ed99','#f4a261','#ff9ff3','#8d6e63'];
+const HAIRC = ['#2b1d16','#5a3a22','#9a5c2c','#e0b25a','#f6e2a3','#c2452d','#ff8c42','#ff6fae','#7b6cf6','#36b5c9','#4fd1a5','#eeeeee'];
+const EYE = ['#6b4423','#2f7bd1','#3c9a5b','#7a8a96','#8b5cf6','#00a6c8','#a0662d'];
+const LIP = ['#d65a6f','#ff2d55','#a0173f','#f49a9a','#c77dff','#ff9f68','#6a1b9a','#b5651d','#ff6b6b','#e0aaff'];
+const SHADOW = ['#c77dff','#5b8def','#ff8fab','#ffd166','#3fc7a0','#8d6e63','#ff9f68','#2d2d3a','#ff3d7f'];
+const CLOTH = ['#ff6f91','#ffc75f','#4ecdc4','#5b8def','#9b5de5','#2d2d3a','#ffffff','#e63946','#80ed99','#f4a261','#ff9ff3','#8d6e63','#ffd6e0','#b5ead7','#c7ceea','#1d3557'];
+const NAILS = ['#ff3d7f','#e63946','#c77dff','#5b8def','#ffbf3c','#80ed99','#2d2d3a','#ffffff'];
+const BGN = ['Salon','Plaža','Snijeg','Disko','Svemir','Dvorac','Crveni tepih','Park'];
+const DRESS = new Set([5, 11]);
 const LABELS = {
-  hair:{f:['Duga','Rep','Punđa','Kovrče','Bob','Pletenice'], m:['Kratka','Šiljci','Kovrče','Na stranu','Na nulu','Punđica']},
-  top:{f:['Majica','Košulja','Hudica','Top','Jakna','Haljina'], m:['Majica','Košulja','Hudica','Atlet','Jakna','Odijelo']},
-  bottom:{f:['Suknja','Hlače','Kratke','Tutu'], m:['Hlače','Kratke','Trenirka','Traperice']},
-  acc:{f:['Ništa','Kruna','Mašna','Cvijet','Naočale','Slušalice','Ogrlica'], m:['Ništa','Kapa','Kruna','Sunčane','Slušalice','Lančić','Leptir']},
+  hair:{f:['Duga','Rep','Punđa','Kovrče','Bob','Pletenice','Visoki rep','Dvije punđe','Kratka','Valovi','Šiške','Pletenica','Afro','Polurep','Niske kikice','Razdjeljak'],
+        m:['Kratka','Šiljci','Kovrče','Na stranu','Na nulu','Punđica','Irokeza','Afro','Duga','Kuštrava','Pramen','Velike kovrče','Dredovi','Zalizana','Ravne šiške','Undercut']},
+  top:{f:['Majica','Košulja','Hudica','Top','Jakna','Haljina','Džemper','Kratki top','Volani','Kaput','Prsluk','Balska haljina'],
+       m:['Majica','Košulja','Hudica','Atlet','Jakna','Odijelo','Džemper','Polo','Dres','Kaput','Prsluk','Kožna jakna']},
+  bottom:{f:['Suknja','Hlače','Kratke','Tutu','Duga suknja','Plisirana','Tajice','Traperice','Široke'],
+          m:['Hlače','Kratke','Trenirka','Traperice','Cargo','Bermude','Uske','Široke','Pidžama']},
+  shoeT:{f:['Balerinke','Tenisice','Čizme','Štikle','Sandale','Gležnjače'], m:['Cipele','Tenisice','Čizme','Kopačke','Sandale','Gležnjače']},
+  acc:{f:['Ništa','Kruna','Mašna','Cvijet','Slušalice','Šešir','Tijara','Obruč','Zimska kapa'],
+       m:['Ništa','Šilterica','Kruna','Slušalice','Šešir','Zimska kapa','Bandana','Rogovi','Aureola']},
+  gls:{f:['Ništa','Naočale','Sunčane','Srca','Zvijezde'], m:['Ništa','Naočale','Sunčane','Srca','Zvijezde']},
+  neck:{f:['Ništa','Ogrlica','Biseri','Šal','Mašnica'], m:['Ništa','Lančić','Leptir','Kravata','Šal']},
   extra:{f:['Ništa','Pjegice','Zvijezda','Srce','Šljokice'], m:['Ništa','Pjegice','Zvijezda','Munja','Šljokice']},
   beard:{m:['Ništa','Brkovi','Bradica','Brada']},
   blush:{f:['Bez','Rumenilo'], m:['Bez','Rumeni']},
-  lash:{f:['Prirodne','Duge']}
+  lash:{f:['Prirodne','Duge','Lepeza','Mačje','Gore i dolje']},
+  liner:{f:['Bez','Tanki','Mačje krilo','Debeli','Šareni']},
+  lipS:{f:['Klasične','Osmijeh','Pućkice','Sjajilo','Srce'], m:['Osmijeh','Široki osmijeh','Ozbiljan','Iznenađen','Jezik']},
+  pat:{f:['Bez','Točkice','Pruge','Kocke','Zvjezdice','Srca','Cvjetići'], m:['Bez','Točkice','Pruge','Kocke','Zvjezdice','Munje','Maskirno']},
+  ear:{f:['Bez','Točkice','Kolutovi','Zvjezdice','Biseri']},
+  hold:{f:['Ništa','Torbica','Mikrofon','Štapić','Buket','Lizalica','Lopta'], m:['Ništa','Torba','Mikrofon','Štapić','Buket','Lizalica','Lopta']},
+  bg:{f:BGN, m:BGN}
 };
-const COUNTS = {skin:SKIN.length, eye:EYE.length, hair:6, hairC:HAIRC.length, lip:LIP.length, shadow:SHADOW.length+1,
-  blush:2, lash:2, extra:5, beard:4, top:6, topC:CLOTH.length, bottom:4, bottomC:CLOTH.length, shoes:CLOTH.length, acc:7};
+const COUNTS = {skin:SKIN.length, eye:EYE.length, hair:16, hairC:HAIRC.length, lip:LIP.length, shadow:SHADOW.length+1,
+  blush:2, lash:5, liner:5, lipS:5, extra:5, beard:4, top:12, topC:CLOTH.length, topP:7, bottom:9, bottomC:CLOTH.length, botP:7,
+  shoes:CLOTH.length, shoeT:6, acc:9, gls:5, neck:5, ear:5, nails:NAILS.length+1, hold:7, bg:8};
+const ONLY_F = ['lip','shadow','lash','liner','ear','nails'], ONLY_M = ['beard'];
 const DEF = {
-  f:{skin:1,eye:0,hair:0,hairC:1,lip:0,shadow:0,blush:1,lash:1,extra:0,beard:0,top:0,topC:0,bottom:0,bottomC:3,shoes:7,acc:0},
-  m:{skin:1,eye:1,hair:0,hairC:0,lip:0,shadow:0,blush:0,lash:0,extra:0,beard:0,top:0,topC:3,bottom:0,bottomC:5,shoes:5,acc:0}
+  f:{skin:1,eye:0,hair:0,hairC:1,lip:0,shadow:0,blush:1,lash:1,liner:1,lipS:0,extra:0,beard:0,top:0,topC:0,topP:0,bottom:0,bottomC:3,botP:0,shoes:7,shoeT:0,acc:0,gls:0,neck:0,ear:1,nails:1,hold:0,bg:0},
+  m:{skin:1,eye:1,hair:0,hairC:0,lip:0,shadow:0,blush:0,lash:0,liner:0,lipS:0,extra:0,beard:0,top:0,topC:3,topP:0,bottom:0,bottomC:5,botP:0,shoes:5,shoeT:1,acc:0,gls:0,neck:0,ear:0,nails:0,hold:0,bg:0}
 };
 const THEMES = [
   ['Zimska bajka','Toplo, snježno i malo šljokica'],['Rođendanska zabava','Vesele boje i dodaci'],
   ['Rock zvijezda','Tamne boje, hrabar stil'],['Dan na plaži','Ljetne boje i lagana odjeća'],
   ['Crveni tepih','Najotmjeniji izgled večeri'],['Prvi dan škole','Uredno, a i dalje svoje'],
   ['Sportski dan','Udobno i puno energije'],['Svemirska misija','Ljubičasta, plava i zvjezdice'],
-  ['Kraljevski bal','Krune, haljine i odijela'],['Disko večer','Najjače boje u ormaru']
+  ['Kraljevski bal','Krune, haljine i odijela'],['Disko večer','Najjače boje u ormaru'],
+  ['Noć vještica','Strašno slatko i tajanstveno'],['Superjunaci','Hrabro i šareno'],
+  ['Proljetni vrt','Cvjetići i nježne boje'],['Pidžama party','Udobno i smiješno'],
+  ['Bajka','Kao iz knjige priča'],['Glazbeni spot','Pozornica je tvoja']
 ];
 const MAXP = 6;
 
@@ -241,186 +272,416 @@ function shade(hex, amt){
 }
 
 /* ---------------- character drawing (values are indices into our own palettes) ---------------- */
+let UID = 0;
 function curlRing(cx, cy, rx, ry, a0, a1, n, r, fill){
   let s = '';
   for (let i=0;i<=n;i++){ const a = a0 + (a1-a0)*i/n; s += `<circle cx="${(cx+rx*Math.cos(a)).toFixed(1)}" cy="${(cy+ry*Math.sin(a)).toFixed(1)}" r="${r}" fill="${fill}"/>`; }
   return s;
 }
+function starD(cx, cy, R, r){
+  let d = '';
+  for (let k=0;k<10;k++){ const rr = k%2 ? r : R, a = -Math.PI/2 + k*Math.PI/5; d += (k ? 'L' : 'M') + (cx+Math.cos(a)*rr).toFixed(1) + ',' + (cy+Math.sin(a)*rr).toFixed(1); }
+  return d + 'Z';
+}
+const heartD = (cx, cy, s) => `M${cx},${cy+9*s} C${cx-14*s},${cy} ${cx-12*s},${cy-11*s} ${cx-5*s},${cy-10*s} C${cx-2*s},${cy-10*s} ${cx},${cy-7*s} ${cx},${cy-5*s} C${cx},${cy-7*s} ${cx+2*s},${cy-10*s} ${cx+5*s},${cy-10*s} C${cx+12*s},${cy-11*s} ${cx+14*s},${cy} ${cx},${cy+9*s}Z`;
+const LONG_BACK = hc => `<path d="M52,86 Q50,34 100,34 Q150,34 148,86 L154,176 Q100,190 46,176Z" fill="${hc}"/>`;
+
 function hairBack(L, f, hc){
-  const h = L.hair;
+  const h = L.hair, d = shade(hc, -.25);
   if (f){
-    if (h === 0) return `<path d="M52,86 Q50,34 100,34 Q150,34 148,86 L154,176 Q100,190 46,176Z" fill="${hc}"/>`;
+    if (h === 0 || h === 10 || h === 15) return LONG_BACK(hc);
     if (h === 1) return `<path d="M128,46 Q182,48 166,150 Q160,170 150,176 Q156,120 136,84Z" fill="${hc}"/><circle cx="136" cy="52" r="7" fill="#ff3d7f"/>`;
     if (h === 2) return `<circle cx="100" cy="34" r="22" fill="${hc}"/><path d="M80,48 Q100,40 120,48" stroke="#ff3d7f" stroke-width="5" fill="none" stroke-linecap="round"/>`;
     if (h === 3) return `<path d="M50,88 Q48,36 100,32 Q152,36 150,88 L156,150 Q100,170 44,150Z" fill="${hc}"/>` + curlRing(100,150,54,12,Math.PI*0.05,Math.PI*0.95,8,13,hc);
     if (h === 4) return `<path d="M52,84 Q52,34 100,34 Q148,34 148,84 L150,128 Q100,136 50,128Z" fill="${hc}"/>`;
-    if (h === 5) return `<ellipse cx="42" cy="124" rx="15" ry="32" fill="${hc}"/><ellipse cx="158" cy="124" rx="15" ry="32" fill="${hc}"/><path d="M42,100 L42,150 M158,100 L158,150" stroke="${shade(hc,-.25)}" stroke-width="2" stroke-dasharray="5 6"/><circle cx="50" cy="94" r="6" fill="#ff3d7f"/><circle cx="150" cy="94" r="6" fill="#ff3d7f"/>`;
+    if (h === 5) return `<ellipse cx="42" cy="124" rx="15" ry="32" fill="${hc}"/><ellipse cx="158" cy="124" rx="15" ry="32" fill="${hc}"/><path d="M42,100 L42,150 M158,100 L158,150" stroke="${d}" stroke-width="2" stroke-dasharray="5 6"/><circle cx="50" cy="94" r="6" fill="#ff3d7f"/><circle cx="150" cy="94" r="6" fill="#ff3d7f"/>`;
+    if (h === 6) return `<path d="M98,30 Q132,2 152,30 Q168,82 146,142 Q142,92 122,52Z" fill="${hc}"/><circle cx="104" cy="32" r="7" fill="#ff3d7f"/>`;
+    if (h === 7) return `<circle cx="64" cy="42" r="19" fill="${hc}"/><circle cx="136" cy="42" r="19" fill="${hc}"/><path d="M56,40 Q64,30 72,42 M128,40 Q136,30 144,42" stroke="${d}" stroke-width="2" fill="none"/>`;
+    if (h === 9) return `<path d="M52,86 Q50,34 100,34 Q150,34 148,86 Q160,110 148,130 Q160,152 150,178 Q100,190 50,178 Q40,152 52,130 Q40,110 52,86Z" fill="${hc}"/>`;
+    if (h === 11){ let s = `<path d="M124,56 Q152,64 150,104 L136,100Z" fill="${hc}"/>`;
+      for (let i=0;i<7;i++) s += `<ellipse cx="${146 + (i%2 ? 3 : -3)}" cy="${108 + i*12}" rx="9" ry="8" fill="${hc}" stroke="${d}" stroke-width="1.2"/>`;
+      return s + `<circle cx="146" cy="194" r="5" fill="#ff3d7f"/>`; }
+    if (h === 12) return `<circle cx="100" cy="80" r="62" fill="${hc}"/>` + curlRing(100,80,60,60,0,Math.PI*2,20,10,hc);
+    if (h === 13) return LONG_BACK(hc) + `<circle cx="100" cy="33" r="12" fill="${hc}" stroke="${d}" stroke-width="1.5"/>`;
+    if (h === 14) return `<ellipse cx="50" cy="152" rx="12" ry="30" fill="${hc}"/><ellipse cx="150" cy="152" rx="12" ry="30" fill="${hc}"/><path d="M56,96 Q46,112 50,124 M144,96 Q154,112 150,124" stroke="${hc}" stroke-width="10" fill="none"/><circle cx="51" cy="124" r="5.5" fill="#ff3d7f"/><circle cx="149" cy="124" r="5.5" fill="#ff3d7f"/>`;
   } else {
     if (h === 3) return `<path d="M54,86 Q54,38 100,36 Q146,38 146,86 L146,112 Q100,116 54,112Z" fill="${hc}"/>`;
     if (h === 5) return `<circle cx="100" cy="36" r="14" fill="${hc}"/>`;
+    if (h === 7) return `<circle cx="100" cy="76" r="54" fill="${hc}"/>` + curlRing(100,76,52,52,0,Math.PI*2,18,9,hc);
+    if (h === 8) return `<path d="M52,84 Q52,34 100,34 Q148,34 148,84 L150,150 Q100,158 50,150Z" fill="${hc}"/>`;
+    if (h === 11) return `<path d="M50,86 Q48,36 100,32 Q152,36 150,86 L152,118 Q100,126 48,118Z" fill="${hc}"/>` + curlRing(100,118,52,8,Math.PI*0.05,Math.PI*0.95,7,11,hc);
+    if (h === 12) return [52,60,68,132,140,148].map((x,i) => `<rect x="${x-4}" y="66" width="8" height="${78 + (i%3)*8}" rx="4" fill="${hc}" stroke="${d}" stroke-width="1"/>`).join('');
   }
   return '';
 }
 function hairFront(L, f, hc){
   const h = L.hair, d = shade(hc, -.2);
   const st = `stroke="${d}" stroke-width="1.5"`;
+  const SIDE = `<path d="M56,96 Q52,36 102,35 Q148,38 144,96 Q138,66 116,58 Q92,74 66,70 Q58,80 56,96Z" fill="${hc}" ${st}/>`;
+  const CAPC = `<path d="M56,94 Q54,38 100,37 Q146,38 144,94 Q138,62 100,56 Q62,62 56,94Z" fill="${hc}" ${st}/>`;
+  const PART = `<path d="M100,40 L100,56" stroke="${d}" stroke-width="2"/>`;
+  const CURT = `<path d="M56,84 Q50,130 58,170 L70,170 Q62,122 64,86Z" fill="${hc}"/><path d="M144,84 Q150,130 142,170 L130,170 Q138,122 136,86Z" fill="${hc}"/>`;
+  const WAVY = `<path d="M56,84 Q46,108 58,128 Q48,150 60,172 L72,170 Q60,150 68,128 Q58,108 64,86Z" fill="${hc}"/><path d="M144,84 Q154,108 142,128 Q152,150 140,172 L128,170 Q140,150 132,128 Q142,108 136,86Z" fill="${hc}"/>`;
+  const FRINGE = `<path d="M56,96 Q54,38 100,37 Q146,38 144,96 L139,96 Q138,74 132,70 L68,70 Q62,74 61,96Z" fill="${hc}" ${st}/>`;
+  const BUZZ = o => `<path d="M58,84 Q56,42 100,41 Q144,42 142,84 Q136,58 100,54 Q64,58 58,84Z" fill="${hc}" opacity="${o}"/>`;
+  const SHORT = `<path d="M57,86 Q54,38 100,36 Q146,38 143,86 Q138,62 120,58 Q100,64 80,58 Q62,62 57,86Z" fill="${hc}" ${st}/>`;
+  const CURLS = r => curlRing(100,86,44,46,Math.PI*1.02,Math.PI*1.98,9,r,hc);
   if (f){
-    const side = `<path d="M56,96 Q52,36 102,35 Q148,38 144,96 Q138,66 116,58 Q92,74 66,70 Q58,80 56,96Z" fill="${hc}" ${st}/>`;
-    if (h === 0) return side + `<path d="M56,84 Q50,130 58,170 L70,170 Q62,122 64,86Z" fill="${hc}"/><path d="M144,84 Q150,130 142,170 L130,170 Q138,122 136,86Z" fill="${hc}"/>`;
-    if (h === 1 || h === 2) return side;
-    if (h === 3) return curlRing(100,88,44,48,Math.PI*1.02,Math.PI*1.98,9,12,hc) + curlRing(100,96,47,40,Math.PI*0.92,Math.PI*1.0,1,11,hc) + curlRing(100,96,47,40,Math.PI*2.0,Math.PI*2.08,1,11,hc);
-    if (h === 4) return `<path d="M56,96 Q54,38 100,37 Q146,38 144,96 L139,96 Q138,74 132,70 L68,70 Q62,74 61,96Z" fill="${hc}" ${st}/>`;
-    if (h === 5) return `<path d="M56,94 Q54,38 100,37 Q146,38 144,94 Q138,62 100,56 Q62,62 56,94Z" fill="${hc}" ${st}/><path d="M100,40 L100,56" stroke="${d}" stroke-width="2"/>`;
+    switch (h){
+      case 0: case 13: return SIDE + CURT;
+      case 1: case 2: case 11: return SIDE;
+      case 3: return curlRing(100,88,44,48,Math.PI*1.02,Math.PI*1.98,9,12,hc) + curlRing(100,96,47,40,Math.PI*0.92,Math.PI*1.0,1,11,hc) + curlRing(100,96,47,40,Math.PI*2.0,Math.PI*2.08,1,11,hc);
+      case 4: return FRINGE;
+      case 5: case 7: case 14: return CAPC + PART;
+      case 6: return CAPC;
+      case 8: return `<path d="M56,92 Q52,36 104,34 Q150,38 144,86 Q140,66 124,60 Q110,74 84,70 Q70,72 62,92Z" fill="${hc}" ${st}/>`;
+      case 9: return SIDE + WAVY;
+      case 10: return FRINGE + CURT;
+      case 12: return CURLS(11);
+      case 15: return CAPC + PART + CURT;
+    }
   } else {
-    if (h === 0) return `<path d="M57,86 Q54,38 100,36 Q146,38 143,86 Q138,62 120,58 Q100,64 80,58 Q62,62 57,86Z" fill="${hc}" ${st}/>`;
-    if (h === 1) return `<path d="M56,86 L54,58 L66,52 L62,34 L80,44 L86,24 L98,40 L108,22 L116,42 L134,30 L132,50 L146,56 L144,86 Q136,62 100,60 Q64,62 56,86Z" fill="${hc}" ${st}/>`;
-    if (h === 2) return curlRing(100,86,44,46,Math.PI*1.02,Math.PI*1.98,9,11,hc);
-    if (h === 3) return `<path d="M56,90 Q50,36 104,34 Q150,36 146,88 Q142,64 128,58 Q96,78 62,70 Q58,78 56,90Z" fill="${hc}" ${st}/>`;
-    if (h === 4) return `<path d="M58,84 Q56,42 100,41 Q144,42 142,84 Q136,58 100,54 Q64,58 58,84Z" fill="${hc}" opacity=".85"/>`;
-    if (h === 5) return `<path d="M58,82 Q56,40 100,39 Q144,40 142,82 Q136,58 100,54 Q64,58 58,82Z" fill="${hc}" ${st}/><path d="M72,50 Q100,44 128,50" stroke="${d}" stroke-width="2" fill="none"/>`;
+    switch (h){
+      case 0: return SHORT;
+      case 1: return `<path d="M56,86 L54,58 L66,52 L62,34 L80,44 L86,24 L98,40 L108,22 L116,42 L134,30 L132,50 L146,56 L144,86 Q136,62 100,60 Q64,62 56,86Z" fill="${hc}" ${st}/>`;
+      case 2: return CURLS(11);
+      case 3: return `<path d="M56,90 Q50,36 104,34 Q150,36 146,88 Q142,64 128,58 Q96,78 62,70 Q58,78 56,90Z" fill="${hc}" ${st}/>`;
+      case 4: return BUZZ('.85');
+      case 5: return `<path d="M58,82 Q56,40 100,39 Q144,40 142,82 Q136,58 100,54 Q64,58 58,82Z" fill="${hc}" ${st}/><path d="M72,50 Q100,44 128,50" stroke="${d}" stroke-width="2" fill="none"/>`;
+      case 6: return BUZZ('.45') + `<path d="M90,58 Q86,30 94,12 Q100,24 104,8 Q112,26 112,58 Q100,52 90,58Z" fill="${hc}" ${st}/>`;
+      case 7: return CURLS(11);
+      case 8: return CAPC + `<path d="M56,84 Q52,120 58,148 L68,148 Q62,116 64,86Z" fill="${hc}"/><path d="M144,84 Q148,120 142,148 L132,148 Q138,116 136,86Z" fill="${hc}"/>`;
+      case 9: return `<path d="M56,88 L52,66 L62,62 L58,46 L72,48 L74,32 L88,40 L96,26 L104,38 L118,28 L120,44 L136,40 L134,56 L148,64 L144,88 Q136,64 100,62 Q64,64 56,88Z" fill="${hc}" ${st}/>`;
+      case 10: return `<path d="M56,88 Q54,38 100,36 Q146,38 144,80 Q136,60 120,58 Q140,80 128,104 Q112,80 92,64 Q72,62 56,88Z" fill="${hc}" ${st}/>`;
+      case 11: return CURLS(13);
+      case 12: return SHORT + `<rect x="58" y="74" width="8" height="44" rx="4" fill="${hc}" ${st}/><rect x="134" y="74" width="8" height="44" rx="4" fill="${hc}" ${st}/>`;
+      case 13: return `<path d="M58,82 Q56,40 100,38 Q144,40 142,82 Q132,52 100,50 Q68,52 58,82Z" fill="${hc}" ${st}/><path d="M76,48 Q100,40 124,48 M72,56 Q100,46 128,56" stroke="${d}" stroke-width="1.5" fill="none"/>`;
+      case 14: return `<path d="M56,96 Q54,38 100,37 Q146,38 144,96 L138,96 Q136,78 130,76 L70,76 Q64,78 62,96Z" fill="${hc}" ${st}/>`;
+      case 15: return BUZZ('.45') + `<path d="M64,62 Q66,26 104,24 Q142,26 138,60 Q122,46 100,50 Q78,46 64,62Z" fill="${hc}" ${st}/>`;
+    }
   }
   return '';
 }
-function bottomSVG(L, f, c){
+function lum(hex){ const n = parseInt(hex.slice(1), 16); return (0.299*(n>>16) + 0.587*((n>>8)&255) + 0.114*(n&255)) / 255; }
+function patDef(id, k, base, f){
+  const m = lum(base) > 0.62 ? shade(base, -.38) : 'rgba(255,255,255,.78)';
+  let motif = '';
+  if (k === 1) motif = `<circle cx="3" cy="3" r="1.8" fill="${m}"/><circle cx="9" cy="9" r="1.8" fill="${m}"/>`;
+  if (k === 2) motif = `<rect x="0" y="0" width="12" height="4" fill="${m}"/>`;
+  if (k === 3) motif = `<rect x="0" y="0" width="6" height="6" fill="${m}"/><rect x="6" y="6" width="6" height="6" fill="${m}"/>`;
+  if (k === 4) motif = `<path d="${starD(6,6,4.6,2)}" fill="${m}"/>`;
+  if (k === 5) motif = f ? `<path d="${heartD(6,5.6,.42)}" fill="${m}"/>` : `<path d="M7,1 L3,7 L6,7 L4.5,11 L9,5 L6,5Z" fill="${m}"/>`;
+  if (k === 6) motif = f ? `<circle cx="6" cy="3.2" r="1.7" fill="${m}"/><circle cx="6" cy="8.8" r="1.7" fill="${m}"/><circle cx="3.2" cy="6" r="1.7" fill="${m}"/><circle cx="8.8" cy="6" r="1.7" fill="${m}"/><circle cx="6" cy="6" r="1.5" fill="#ffd166"/>`
+                         : `<path d="M0,3 Q3,0 6,3 T12,4 L12,7 Q8,10 5,7 T0,8Z" fill="${shade(base,-.3)}" opacity=".7"/><circle cx="9" cy="10" r="2" fill="${shade(base,.25)}"/>`;
+  return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="12" height="12"><rect width="12" height="12" fill="${base}"/>${motif}</pattern>`;
+}
+function bottomSVG(L, f, c, F){
   const d = shade(c, -.25), st = `stroke="${d}" stroke-width="1.5"`;
-  const waist = `<path d="M69,204 L131,204 L130,224 L70,224Z" fill="${c}" ${st}/>`;
-  const legs = h => `<rect x="78" y="212" width="21" height="${h}" rx="4" fill="${c}" ${st}/><rect x="101" y="212" width="21" height="${h}" rx="4" fill="${c}" ${st}/>` + waist;
+  const waist = `<path d="M69,204 L131,204 L130,224 L70,224Z" fill="${F}" ${st}/>`;
+  const legs = h => `<rect x="78" y="212" width="21" height="${h}" rx="4" fill="${F}" ${st}/><rect x="101" y="212" width="21" height="${h}" rx="4" fill="${F}" ${st}/>` + waist;
+  const tight = `<rect x="80" y="210" width="17" height="66" rx="5" fill="${F}" ${st}/><rect x="103" y="210" width="17" height="66" rx="5" fill="${F}" ${st}/>` + waist;
+  const flare = `<path d="M69,206 L131,206 L134,278 L103,278 L100,230 L97,278 L66,278Z" fill="${F}" ${st}/>` + waist;
+  const jeans = legs(64) + `<path d="M89,226 L89,274 M111,226 L111,274" stroke="#f2c45a" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="78" y="266" width="21" height="8" fill="${shade(c,.2)}"/><rect x="101" y="266" width="21" height="8" fill="${shade(c,.2)}"/>`;
   const b = L.bottom;
   if (f){
-    if (b === 0) return `<path d="M70,206 L130,206 L144,250 Q100,258 56,250Z" fill="${c}" ${st}/><path d="M86,212 L80,250 M100,212 L100,254 M114,212 L120,250" stroke="${d}" stroke-width="1.2" opacity=".6"/>`;
-    if (b === 1) return legs(64);
-    if (b === 2) return legs(26);
-    if (b === 3) return `<ellipse cx="100" cy="226" rx="50" ry="19" fill="${c}"/><ellipse cx="100" cy="221" rx="42" ry="13" fill="${shade(c,.35)}"/><path d="M54,232 l8,6 l8,-5 l8,6 l8,-5 l8,6 l8,-5 l8,6 l8,-5 l8,6 l8,-5 l8,5" stroke="${d}" stroke-width="1.5" fill="none"/>`;
+    switch (b){
+      case 0: return `<path d="M70,206 L130,206 L144,250 Q100,258 56,250Z" fill="${F}" ${st}/><path d="M86,212 L80,250 M100,212 L100,254 M114,212 L120,250" stroke="${d}" stroke-width="1.2" opacity=".6"/>`;
+      case 1: return legs(64);
+      case 2: return legs(26);
+      case 3: return `<ellipse cx="100" cy="226" rx="50" ry="19" fill="${F}"/><ellipse cx="100" cy="221" rx="42" ry="13" fill="${shade(c,.35)}"/><path d="M54,232 l8,6 l8,-5 l8,6 l8,-5 l8,6 l8,-5 l8,6 l8,-5 l8,6 l8,-5 l8,5" stroke="${d}" stroke-width="1.5" fill="none"/>`;
+      case 4: return `<path d="M70,206 L130,206 L148,272 Q100,282 52,272Z" fill="${F}" ${st}/><path d="M92,214 L86,272 M108,214 L114,272" stroke="${d}" stroke-width="1.2" opacity=".5"/>`;
+      case 5: { let s = `<path d="M70,206 L130,206 L141,244 L59,244Z" fill="${F}" ${st}/>`; for (let x = 66; x <= 134; x += 8) s += `<path d="M${100 + (x-100)*0.72},208 L${x},243" stroke="${d}" stroke-width="1.2"/>`; return s; }
+      case 6: return tight;
+      case 7: return jeans;
+      case 8: return flare;
+    }
   } else {
-    if (b === 0) return legs(64);
-    if (b === 1) return legs(28);
-    if (b === 2) return legs(64) + `<path d="M81,214 L81,274 M119,214 L119,274" stroke="#ffffff" stroke-width="3"/>`;
-    if (b === 3) return legs(64) + `<path d="M89,226 L89,274 M111,226 L111,274" stroke="#f2c45a" stroke-width="1.5" stroke-dasharray="3 3"/><rect x="78" y="266" width="21" height="8" fill="${shade(c,.2)}"/><rect x="101" y="266" width="21" height="8" fill="${shade(c,.2)}"/>`;
+    switch (b){
+      case 0: return legs(64);
+      case 1: return legs(28);
+      case 2: return legs(64) + `<path d="M81,214 L81,274 M119,214 L119,274" stroke="#ffffff" stroke-width="3"/>`;
+      case 3: return jeans;
+      case 4: return legs(64) + `<rect x="72" y="236" width="10" height="13" rx="2" fill="${d}" opacity=".55"/><rect x="118" y="236" width="10" height="13" rx="2" fill="${d}" opacity=".55"/>`;
+      case 5: return legs(42);
+      case 6: return tight;
+      case 7: return flare;
+      case 8: return legs(64) + [230,246,262].map(y => `<path d="M78,${y} L99,${y} M101,${y} L122,${y}" stroke="#ffffff" stroke-width="2.5" opacity=".7"/>`).join('');
+    }
   }
   return '';
 }
-function armsSVG(L, f, sk, c){
-  const sl = [1,2,2,0,2,f?0:2][L.top];
-  const d = shade(c, -.25);
+function shoesSVG(L, f, sc, sk){
+  const ds = shade(sc, -.3), both = fn => fn(86) + fn(114);
+  const base = x => `<ellipse cx="${x}" cy="281" rx="13" ry="7" fill="${sc}" stroke="${ds}" stroke-width="1.5"/>`;
+  switch (L.shoeT){
+    case 1: return both(x => `<ellipse cx="${x}" cy="281" rx="14" ry="7.5" fill="${sc}" stroke="${ds}" stroke-width="1.5"/><path d="M${x-13},284.5 L${x+13},284.5" stroke="#ffffff" stroke-width="2.5"/><path d="M${x-4},277 L${x+4},277 M${x-4},280 L${x+4},280" stroke="#ffffff" stroke-width="1.5"/>`);
+    case 2: return both(x => `<rect x="${x-10}" y="242" width="20" height="40" rx="5" fill="${sc}" stroke="${ds}" stroke-width="1.5"/>` + base(x) + `<path d="M${x-10},250 L${x+10},250" stroke="${ds}" stroke-width="2"/>`);
+    case 3: return f ? both(x => `<path d="M${x-12},284 Q${x-6},273 ${x+6},276 L${x+12},282 L${x+12},286 L${x-12},286Z" fill="${sc}" stroke="${ds}" stroke-width="1.5"/><rect x="${x+8}" y="285" width="3" height="8" fill="${ds}"/>`)
+                     : both(x => base(x) + [-8,-3,2,7].map(o => `<circle cx="${x+o}" cy="289" r="1.6" fill="${ds}"/>`).join('') + `<path d="M${x-6},278 L${x+6},278" stroke="#ffffff" stroke-width="2"/>`);
+    case 4: return both(x => `<ellipse cx="${x}" cy="282" rx="12" ry="6" fill="${sk}"/><path d="M${x-10},279 L${x+10},279 M${x-8},284 L${x+8},284" stroke="${sc}" stroke-width="3" stroke-linecap="round"/><path d="M${x-12},288 L${x+12},288" stroke="${ds}" stroke-width="2"/>`);
+    case 5: return both(x => `<rect x="${x-10}" y="262" width="20" height="20" rx="5" fill="${sc}" stroke="${ds}" stroke-width="1.5"/>` + base(x));
+  }
+  return both(base);
+}
+function armsSVG(L, f, sk, c, F){
+  const sl = (f ? [1,2,2,0,2,0,2,1,1,2,1,0] : [1,2,2,0,2,2,2,1,0,2,1,2])[L.top];
+  const d = shade(c, -.25), SF = L.top === 10 ? '#f4f4f4' : F, sd = L.top === 10 ? '#cfcfcf' : d;
   let s = `<rect x="52" y="146" width="15" height="62" rx="7" fill="${sk}" transform="rotate(8 59 146)"/><rect x="133" y="146" width="15" height="62" rx="7" fill="${sk}" transform="rotate(-8 141 146)"/>`;
   if (sl){ const h = sl === 1 ? 24 : 56;
-    s += `<rect x="51" y="144" width="17" height="${h}" rx="7" fill="${c}" stroke="${d}" stroke-width="1.5" transform="rotate(8 59 146)"/><rect x="132" y="144" width="17" height="${h}" rx="7" fill="${c}" stroke="${d}" stroke-width="1.5" transform="rotate(-8 141 146)"/>`; }
+    s += `<rect x="51" y="144" width="17" height="${h}" rx="7" fill="${SF}" stroke="${sd}" stroke-width="1.5" transform="rotate(8 59 146)"/><rect x="132" y="144" width="17" height="${h}" rx="7" fill="${SF}" stroke="${sd}" stroke-width="1.5" transform="rotate(-8 141 146)"/>`; }
   s += `<circle cx="51" cy="209" r="8" fill="${sk}"/><circle cx="149" cy="209" r="8" fill="${sk}"/>`;
   return s;
 }
-function topSVG(L, f, c, sk){
+function topSVG(L, f, c, sk, F){
   const d = shade(c, -.25), st = `stroke="${d}" stroke-width="1.5"`;
-  const torso = `<path d="M66,150 Q100,138 134,150 L131,214 L69,214Z" fill="${c}" ${st}/>`;
-  const tankT = `<path d="M72,154 Q100,146 128,154 L131,214 L69,214Z" fill="${c}" ${st}/><rect x="78" y="138" width="6" height="18" rx="3" fill="${c}"/><rect x="116" y="138" width="6" height="18" rx="3" fill="${c}"/>`;
-  const t = L.top;
-  if (t === 0) return torso + `<path d="M88,142 Q100,156 112,142" fill="none" stroke="${d}" stroke-width="2"/>` +
-    (f ? `<path d="M100,186 C92,178 88,170 94,166 C97,164 100,167 100,169 C100,167 103,164 106,166 C112,170 108,178 100,186Z" fill="${shade(c,.6)}"/>` : `<path d="M100,164 L104,174 L114,175 L106,181 L109,191 L100,185 L91,191 L94,181 L86,175 L96,174Z" fill="${shade(c,.6)}"/>`);
-  if (t === 1) return torso + `<path d="M88,140 L100,153 L94,161 L83,146Z" fill="#ffffff" stroke="#cfcfcf"/><path d="M112,140 L100,153 L106,161 L117,146Z" fill="#ffffff" stroke="#cfcfcf"/><circle cx="100" cy="168" r="2" fill="${d}"/><circle cx="100" cy="182" r="2" fill="${d}"/><circle cx="100" cy="196" r="2" fill="${d}"/>`;
-  if (t === 2) return torso + `<path d="M76,146 Q100,130 124,146 Q100,160 76,146Z" fill="${d}"/><path d="M94,152 L92,176 M106,152 L108,176" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><path d="M82,188 L118,188 L122,210 L78,210Z" fill="${d}" opacity=".45"/>`;
-  if (t === 3) return tankT;
-  if (t === 4) return `<path d="M66,150 Q100,138 134,150 L131,214 L69,214Z" fill="#f4f4f4" stroke="#d0d0d0"/><path d="M66,150 Q80,142 90,141 L98,214 L69,214Z" fill="${c}" ${st}/><path d="M134,150 Q120,142 110,141 L102,214 L131,214Z" fill="${c}" ${st}/><path d="M90,141 L84,168 L94,176 M110,141 L116,168 L106,176" stroke="${d}" stroke-width="1.5" fill="none"/>`;
-  if (t === 5 && f) return `<path d="M69,204 L131,204 L154,264 Q100,276 46,264Z" fill="${c}" ${st}/>` + tankT + `<rect x="68" y="200" width="64" height="9" rx="4.5" fill="${shade(c,.45)}"/><path d="M60,252 Q100,262 140,252" stroke="${shade(c,.45)}" stroke-width="2" fill="none"/>`;
-  if (t === 5) return torso + `<path d="M88,142 L112,142 L100,182Z" fill="#ffffff"/><path d="M97,146 L103,146 L106,176 L100,184 L94,176Z" fill="#e63946"/><path d="M88,142 L82,172 L98,190 M112,142 L118,172 L102,190" stroke="${d}" stroke-width="2" fill="none"/>`;
+  const torso = `<path d="M66,150 Q100,138 134,150 L131,214 L69,214Z" fill="${F}" ${st}/>`;
+  const tankT = `<path d="M72,154 Q100,146 128,154 L131,214 L69,214Z" fill="${F}" ${st}/><rect x="78" y="138" width="6" height="18" rx="3" fill="${F}"/><rect x="116" y="138" width="6" height="18" rx="3" fill="${F}"/>`;
+  const neckline = `<path d="M88,142 Q100,156 112,142" fill="none" stroke="${d}" stroke-width="2"/>`;
+  const inner = col => `<path d="M66,150 Q100,138 134,150 L131,214 L69,214Z" fill="${col}" stroke="${shade(col,-.2)}"/>`;
+  const sides = `<path d="M66,150 Q80,142 90,141 L98,214 L69,214Z" fill="${F}" ${st}/><path d="M134,150 Q120,142 110,141 L102,214 L131,214Z" fill="${F}" ${st}/>`;
+  const lapels = `<path d="M90,141 L84,168 L94,176 M110,141 L116,168 L106,176" stroke="${d}" stroke-width="1.5" fill="none"/>`;
+  const logo = f ? `<path d="${heartD(100,176,.75)}" fill="${shade(c,.6)}"/>` : `<path d="${starD(100,176,10,4.2)}" fill="${shade(c,.6)}"/>`;
+  switch (L.top){
+    case 0: return torso + neckline + logo;
+    case 1: return torso + `<path d="M88,140 L100,153 L94,161 L83,146Z" fill="#ffffff" stroke="#cfcfcf"/><path d="M112,140 L100,153 L106,161 L117,146Z" fill="#ffffff" stroke="#cfcfcf"/><circle cx="100" cy="168" r="2" fill="${d}"/><circle cx="100" cy="182" r="2" fill="${d}"/><circle cx="100" cy="196" r="2" fill="${d}"/>`;
+    case 2: return torso + `<path d="M76,146 Q100,130 124,146 Q100,160 76,146Z" fill="${d}"/><path d="M94,152 L92,176 M106,152 L108,176" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/><path d="M82,188 L118,188 L122,210 L78,210Z" fill="${d}" opacity=".45"/>`;
+    case 3: return tankT;
+    case 4: return inner('#f4f4f4') + sides + lapels;
+    case 5: return f ? `<path d="M69,204 L131,204 L154,264 Q100,276 46,264Z" fill="${F}" ${st}/>` + tankT + `<rect x="68" y="200" width="64" height="9" rx="4.5" fill="${shade(c,.45)}"/><path d="M60,252 Q100,262 140,252" stroke="${shade(c,.45)}" stroke-width="2" fill="none"/>`
+                     : torso + `<path d="M88,142 L112,142 L100,182Z" fill="#ffffff"/><path d="M97,146 L103,146 L106,176 L100,184 L94,176Z" fill="#e63946"/><path d="M88,142 L82,172 L98,190 M112,142 L118,172 L102,190" stroke="${d}" stroke-width="2" fill="none"/>`;
+    case 6: return torso + `<rect x="69" y="205" width="62" height="9" fill="${d}" opacity=".45"/><path d="M86,141 Q100,153 114,141" stroke="${d}" stroke-width="4" fill="none"/><path d="M76,170 L84,162 L92,170 L100,162 L108,170 L116,162 L124,170" stroke="${shade(c,.4)}" stroke-width="2" fill="none"/>`;
+    case 7: return f ? `<path d="M69,182 L131,182 L131,214 L69,214Z" fill="${sk}"/><circle cx="100" cy="199" r="1.6" fill="${shade(sk,-.3)}"/><path d="M66,150 Q100,138 134,150 L132,184 L68,184Z" fill="${F}" ${st}/>` + neckline
+                     : torso + `<path d="M88,140 L100,150 L112,140 L110,153 L100,157 L90,153Z" fill="${shade(c,.25)}" stroke="${d}"/><path d="M100,150 L100,172" stroke="${d}" stroke-width="1.5"/><circle cx="100" cy="160" r="1.6" fill="${d}"/><circle cx="100" cy="167" r="1.6" fill="${d}"/>`;
+    case 8: return f ? torso + neckline + [162,178,194].map(y => `<path d="M72,${y} q4,5 8,0 q4,5 8,0 q4,5 8,0 q4,5 8,0 q4,5 8,0 q4,5 8,0 q4,5 8,0" stroke="${shade(c,.45)}" stroke-width="3" fill="none"/>`).join('')
+                     : `<path d="M70,152 Q86,150 88,142 Q100,152 112,142 Q114,150 130,152 L131,214 L69,214Z" fill="${F}" ${st}/><path d="M73,160 L72,212 M127,160 L128,212" stroke="#ffffff" stroke-width="3"/><text x="100" y="192" font-size="26" font-family="Arial, sans-serif" font-weight="700" text-anchor="middle" fill="#ffffff">10</text>`;
+    case 9: return `<path d="M64,150 Q100,138 136,150 L144,254 L56,254Z" fill="${F}" ${st}/><path d="M100,152 L100,254" stroke="${d}" stroke-width="1.5"/><path d="M90,141 L82,170 L98,182 M110,141 L118,170 L102,182" stroke="${d}" stroke-width="2" fill="none"/><rect x="60" y="206" width="80" height="8" fill="${d}" opacity=".6"/>` + [[93,190],[93,228],[107,190],[107,228]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="${d}"/>`).join('');
+    case 10: return inner('#f4f4f4') + `<path d="M68,150 Q80,144 90,142 L100,206 L70,214Z" fill="${F}" ${st}/><path d="M132,150 Q120,144 110,142 L100,206 L130,214Z" fill="${F}" ${st}/><circle cx="96" cy="180" r="2" fill="${d}"/><circle cx="104" cy="180" r="2" fill="${d}"/>`;
+    case 11: return f ? `<path d="M69,204 L131,204 Q168,238 174,286 Q100,298 26,286 Q32,238 69,204Z" fill="${F}" ${st}/>` + tankT + `<rect x="68" y="200" width="64" height="9" rx="4.5" fill="${shade(c,.45)}"/>` + [[70,240],[120,256],[90,272],[146,276],[52,270],[104,226]].map(([x,y]) => `<path d="${starD(x,y,3.5,1.4)}" fill="#ffffff" opacity=".9"/>`).join('')
+                      : inner('#2d2d3a') + sides + `<path d="M98,150 L104,214" stroke="#c0c4cc" stroke-width="2" stroke-dasharray="2 2"/><path d="M88,140 L78,158 L92,162Z M112,140 L122,158 L108,162Z" fill="${d}"/>`;
+  }
   return torso;
 }
-function neckAcc(L, f){
-  const a = L.acc;
-  if (f && a === 6) return `<path d="M86,140 Q100,160 114,140" stroke="#ffbf3c" stroke-width="3" fill="none"/><circle cx="100" cy="153" r="4.5" fill="#ff3d7f"/>`;
-  if (!f && a === 5) return `<path d="M86,140 Q100,162 114,140" stroke="#ffbf3c" stroke-width="3" fill="none"/><rect x="96" y="151" width="8" height="8" fill="#ffbf3c" transform="rotate(45 100 155)"/>`;
-  if (!f && a === 6) return `<path d="M100,145 L86,137 L86,153Z M100,145 L114,137 L114,153Z" fill="#e63946"/><circle cx="100" cy="145" r="4" fill="#a8202f"/>`;
+function neckSVG(L, f){
+  const n = L.neck;
+  if (f){
+    if (n === 1) return `<path d="M86,140 Q100,160 114,140" stroke="#ffbf3c" stroke-width="3" fill="none"/><circle cx="100" cy="153" r="4.5" fill="#ff3d7f"/>`;
+    if (n === 2){ let s = ''; for (let i=0;i<=8;i++){ const t = i/8; s += `<circle cx="${(86+28*t).toFixed(1)}" cy="${(140+14*Math.sin(Math.PI*t)).toFixed(1)}" r="2.6" fill="#fdfbf6" stroke="#d9cfc0"/>`; } return s; }
+    if (n === 3) return `<path d="M84,136 Q100,150 116,136 L118,148 Q100,160 82,148Z" fill="#ff8fab"/><rect x="104" y="148" width="10" height="28" rx="3" fill="#ff8fab"/>`;
+    if (n === 4) return `<path d="M100,146 L90,140 L90,152Z M100,146 L110,140 L110,152Z" fill="#ff3d7f"/><circle cx="100" cy="146" r="3" fill="#c41f5a"/>`;
+  } else {
+    if (n === 1) return `<path d="M86,140 Q100,162 114,140" stroke="#ffbf3c" stroke-width="3" fill="none"/><rect x="96" y="151" width="8" height="8" fill="#ffbf3c" transform="rotate(45 100 155)"/>`;
+    if (n === 2) return `<path d="M100,145 L86,137 L86,153Z M100,145 L114,137 L114,153Z" fill="#e63946"/><circle cx="100" cy="145" r="4" fill="#a8202f"/>`;
+    if (n === 3) return `<path d="M96,142 L104,142 L102,148 L107,182 L100,190 L93,182 L98,148Z" fill="#1d3557"/>`;
+    if (n === 4) return `<path d="M84,136 Q100,150 116,136 L118,148 Q100,160 82,148Z" fill="#5b8def"/><rect x="104" y="148" width="10" height="28" rx="3" fill="#5b8def"/>`;
+  }
+  return '';
+}
+function glassesSVG(L){
+  const g = L.gls;
+  if (g === 1) return `<circle cx="84" cy="92" r="13" fill="rgba(255,255,255,.15)" stroke="#2a1631" stroke-width="3"/><circle cx="116" cy="92" r="13" fill="rgba(255,255,255,.15)" stroke="#2a1631" stroke-width="3"/><path d="M97,91 Q100,88 103,91" stroke="#2a1631" stroke-width="3" fill="none"/>`;
+  if (g === 2) return `<rect x="68" y="82" width="30" height="20" rx="8" fill="#1d1d2b"/><rect x="102" y="82" width="30" height="20" rx="8" fill="#1d1d2b"/><path d="M98,88 L102,88 M68,88 L58,84 M132,88 L142,84" stroke="#1d1d2b" stroke-width="3"/><path d="M74,86 L82,86" stroke="#ffffff" stroke-width="2" opacity=".6"/>`;
+  if (g === 3) return `<path d="${heartD(84,94,1.05)}" fill="#ff6fae" opacity=".88" stroke="#c41f5a" stroke-width="2"/><path d="${heartD(116,94,1.05)}" fill="#ff6fae" opacity=".88" stroke="#c41f5a" stroke-width="2"/><path d="M97,90 L103,90" stroke="#c41f5a" stroke-width="2.5"/>`;
+  if (g === 4) return `<path d="${starD(84,93,14,6.5)}" fill="#ffd166" opacity=".9" stroke="#d49a10" stroke-width="1.5"/><path d="${starD(116,93,14,6.5)}" fill="#ffd166" opacity=".9" stroke="#d49a10" stroke-width="1.5"/><path d="M97,90 L103,90" stroke="#d49a10" stroke-width="2.5"/>`;
   return '';
 }
 function headAcc(L, f){
   const a = L.acc;
   const crown = `<path d="M74,46 L78,20 L90,34 L100,14 L110,34 L122,20 L126,46Z" fill="#ffbf3c" stroke="#d49a10" stroke-width="2"/><circle cx="100" cy="38" r="4" fill="#ff3d7f"/><circle cx="84" cy="40" r="3" fill="#6c4cff"/><circle cx="116" cy="40" r="3" fill="#6c4cff"/>`;
-  const glasses = `<circle cx="84" cy="92" r="13" fill="rgba(255,255,255,.15)" stroke="#2a1631" stroke-width="3"/><circle cx="116" cy="92" r="13" fill="rgba(255,255,255,.15)" stroke="#2a1631" stroke-width="3"/><path d="M97,91 Q100,88 103,91" stroke="#2a1631" stroke-width="3" fill="none"/>`;
   const phones = `<path d="M54,92 Q52,22 100,22 Q148,22 146,92" fill="none" stroke="#2a1631" stroke-width="6"/><rect x="44" y="78" width="18" height="30" rx="8" fill="#6c4cff"/><rect x="138" y="78" width="18" height="30" rx="8" fill="#6c4cff"/>`;
+  const beanie = col => `<path d="M56,72 Q56,22 100,22 Q144,22 144,72Z" fill="${col}"/><rect x="54" y="64" width="92" height="14" rx="7" fill="${shade(col,-.2)}"/><circle cx="100" cy="20" r="9" fill="#ffffff"/>`;
   if (f){
-    if (a === 1) return crown;
-    if (a === 2) return `<path d="M130,50 L112,38 L114,64Z M130,50 L148,38 L146,64Z" fill="#ff3d7f"/><circle cx="130" cy="50" r="5.5" fill="#c41f5a"/>`;
-    if (a === 3) return [0,1,2,3,4].map(i => { const an = i*Math.PI*2/5; return `<circle cx="${(130+Math.cos(an)*7).toFixed(1)}" cy="${(52+Math.sin(an)*7).toFixed(1)}" r="6" fill="#ffb3c7"/>`; }).join('') + `<circle cx="130" cy="52" r="4.5" fill="#ffbf3c"/>`;
-    if (a === 4) return glasses;
-    if (a === 5) return phones;
+    switch (a){
+      case 1: return crown;
+      case 2: return `<path d="M130,50 L112,38 L114,64Z M130,50 L148,38 L146,64Z" fill="#ff3d7f"/><circle cx="130" cy="50" r="5.5" fill="#c41f5a"/>`;
+      case 3: return [0,1,2,3,4].map(i => { const an = i*Math.PI*2/5; return `<circle cx="${(130+Math.cos(an)*7).toFixed(1)}" cy="${(52+Math.sin(an)*7).toFixed(1)}" r="6" fill="#ffb3c7"/>`; }).join('') + `<circle cx="130" cy="52" r="4.5" fill="#ffbf3c"/>`;
+      case 4: return phones;
+      case 5: return `<path d="M64,48 Q66,12 100,12 Q134,12 136,48Z" fill="#f4d58d" stroke="#c9a85a" stroke-width="2"/><path d="M66,40 Q100,48 134,40" stroke="#ff3d7f" stroke-width="6" fill="none"/><ellipse cx="100" cy="50" rx="66" ry="12" fill="#f4d58d" stroke="#c9a85a" stroke-width="2"/><circle cx="128" cy="40" r="6" fill="#ffb3c7"/>`;
+      case 6: return `<path d="M74,52 Q100,40 126,52" stroke="#d9dde6" stroke-width="3" fill="none"/><path d="M86,48 L90,36 L94,46 L100,28 L106,46 L110,36 L114,48Z" fill="#eef0f6" stroke="#b8bfcc"/><circle cx="100" cy="40" r="3" fill="#7cc8ff"/>`;
+      case 7: return `<path d="M58,72 Q100,28 142,72" stroke="#ff3d7f" stroke-width="7" fill="none" stroke-linecap="round"/>`;
+      case 8: return beanie('#9b5de5');
+    }
   } else {
-    if (a === 1) return `<path d="M54,76 Q54,28 100,28 Q146,28 146,76Z" fill="#e63946"/><path d="M54,74 Q100,64 146,74 Q172,78 176,86 Q140,80 100,80 Q70,80 54,80Z" fill="#a8202f"/><circle cx="100" cy="30" r="4" fill="#a8202f"/>`;
-    if (a === 2) return crown;
-    if (a === 3) return `<rect x="68" y="82" width="30" height="20" rx="8" fill="#1d1d2b"/><rect x="102" y="82" width="30" height="20" rx="8" fill="#1d1d2b"/><path d="M98,88 L102,88 M68,88 L58,84 M132,88 L142,84" stroke="#1d1d2b" stroke-width="3"/><path d="M74,86 L82,86" stroke="#ffffff" stroke-width="2" opacity=".6"/>`;
-    if (a === 4) return phones;
+    switch (a){
+      case 1: return `<path d="M54,76 Q54,28 100,28 Q146,28 146,76Z" fill="#e63946"/><path d="M54,74 Q100,64 146,74 Q172,78 176,86 Q140,80 100,80 Q70,80 54,80Z" fill="#a8202f"/><circle cx="100" cy="30" r="4" fill="#a8202f"/>`;
+      case 2: return crown;
+      case 3: return phones;
+      case 4: return `<path d="M70,46 Q70,14 100,14 Q130,14 130,46Z" fill="#3b3b4f"/><path d="M70,40 Q100,46 130,40" stroke="#e63946" stroke-width="6" fill="none"/><path d="M92,18 Q100,26 108,18" stroke="#2d2d3a" stroke-width="2" fill="none"/><ellipse cx="100" cy="48" rx="50" ry="9" fill="#2d2d3a"/>`;
+      case 5: return beanie('#1d3557');
+      case 6: return `<path d="M56,66 Q100,38 144,66 L144,56 Q100,28 56,56Z" fill="#e63946"/><path d="M144,60 L158,54 L156,70Z" fill="#e63946"/><circle cx="82" cy="52" r="1.8" fill="#ffffff"/><circle cx="100" cy="46" r="1.8" fill="#ffffff"/><circle cx="118" cy="52" r="1.8" fill="#ffffff"/>`;
+      case 7: return `<path d="M70,52 Q58,30 66,16 Q74,34 84,44Z M130,52 Q142,30 134,16 Q126,34 116,44Z" fill="#e63946"/>`;
+      case 8: return `<ellipse cx="100" cy="24" rx="30" ry="7" fill="none" stroke="#ffd166" stroke-width="4"/>`;
+    }
   }
   return '';
 }
+const pair = (segs, c, w) => `<path d="${segs.map(([x,y,dx,dy]) => `M${x},${y} l${dx},${dy} M${200-x},${y} l${-dx},${dy}`).join(' ')}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
 function face(L, f, sk, hc){
   const dark = shade(hc, -.25);
   let s = '';
-  // extras
   const ex = L.extra;
   if (ex === 1) s += [[82,104],[88,108],[78,110],[118,104],[112,108],[122,110],[94,102],[106,102]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="${shade(sk,-.35)}"/>`).join('');
-  if (ex === 2) s += `<path d="M124,100 L126.5,106 L133,106.5 L128,110.5 L129.5,117 L124,113.5 L118.5,117 L120,110.5 L115,106.5 L121.5,106Z" fill="#ffbf3c"/>`;
-  if (ex === 3 && f) s += `<path d="M76,116 C70,110 70,104 75,103 C77,103 78,105 78,106 C78,105 79,103 81,103 C86,104 86,110 80,116Z" fill="#ff3d7f" transform="translate(-2,-4)"/>`;
+  if (ex === 2) s += `<path d="${starD(124,108,8,3.4)}" fill="#ffbf3c"/>`;
+  if (ex === 3 && f) s += `<path d="${heartD(76,108,.55)}" fill="#ff3d7f"/>`;
   if (ex === 3 && !f) s += `<path d="M126,98 L118,110 L124,110 L120,122 L132,106 L126,106Z" fill="#ffbf3c" stroke="#d49a10" stroke-width="1"/>`;
-  if (ex === 4) s += [[72,84,'#ff8fd1'],[128,84,'#5b8def'],[70,100,'#ffbf3c'],[130,100,'#c77dff'],[76,76,'#4ecdc4'],[124,76,'#ff6f91']].map(([x,y,c]) => `<path d="M${x},${y-3} L${x+1},${y-1} L${x+3},${y} L${x+1},${y+1} L${x},${y+3} L${x-1},${y+1} L${x-3},${y} L${x-1},${y-1}Z" fill="${c}"/>`).join('');
+  if (ex === 4) s += [[72,84,'#ff8fd1'],[128,84,'#5b8def'],[70,100,'#ffbf3c'],[130,100,'#c77dff'],[76,76,'#4ecdc4'],[124,76,'#ff6f91']].map(([x,y,c]) => `<path d="${starD(x,y,3.4,1.2)}" fill="${c}"/>`).join('');
   if (L.blush) s += `<ellipse cx="74" cy="108" rx="9" ry="5" fill="#ff6f91" opacity=".42"/><ellipse cx="126" cy="108" rx="9" ry="5" fill="#ff6f91" opacity=".42"/>`;
   if (f && L.shadow > 0){ const c = SHADOW[L.shadow-1]; s += `<ellipse cx="84" cy="86" rx="11" ry="6.5" fill="${c}" opacity=".8"/><ellipse cx="116" cy="86" rx="11" ry="6.5" fill="${c}" opacity=".8"/>`; }
   const ec = EYE[L.eye], ery = f ? 9 : 8;
-  for (const x of [84,116]){
-    s += `<ellipse cx="${x}" cy="92" rx="8" ry="${ery}" fill="#ffffff"/><circle cx="${x}" cy="93" r="5.5" fill="${ec}"/><circle cx="${x}" cy="93" r="2.6" fill="#1a1a1a"/><circle cx="${x+2}" cy="90.5" r="1.6" fill="#ffffff"/>`;
-  }
+  for (const x of [84,116]) s += `<ellipse cx="${x}" cy="92" rx="8" ry="${ery}" fill="#ffffff"/><circle cx="${x}" cy="93" r="5.5" fill="${ec}"/><circle cx="${x}" cy="93" r="2.6" fill="#1a1a1a"/><circle cx="${x+2}" cy="90.5" r="1.6" fill="#ffffff"/>`;
   if (f){
-    s += `<path d="M75,88 Q84,80 93,88 M107,88 Q116,80 125,88" fill="none" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round"/>`;
-    if (L.lash) s += `<path d="M76,87 l-5,-4 M78,84.5 l-3,-6 M81,83 l-1,-6 M124,87 l5,-4 M122,84.5 l3,-6 M119,83 l1,-6" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/>`;
+    const lc = L.liner === 4 ? '#6c4cff' : '#1a1a1a';
+    const lw = L.liner === 0 ? 1.6 : L.liner === 3 ? 3.6 : 2.4;
+    s += `<path d="M75,88 Q84,80 93,88 M107,88 Q116,80 125,88" fill="none" stroke="${lc}" stroke-width="${lw}" stroke-linecap="round"/>`;
+    if (L.liner === 2 || L.liner === 3) s += pair([[76,88,-9,-5]], lc, L.liner === 3 ? 3.4 : 2.4);
+    if (L.liner === 4) s += `<path d="M77,99 Q84,103 91,99 M109,99 Q116,103 123,99" stroke="#ff3d7f" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+    const lash = L.lash;
+    if (lash === 1 || lash === 4) s += pair([[76,87,-5,-4],[78,84.5,-3,-6],[81,83,-1,-6]], '#1a1a1a', 2);
+    if (lash === 2) s += pair([[75,88,-6,-3],[76,85.5,-5,-6],[79,83.5,-3,-7],[83,82.5,-1,-7],[87,83,1,-6]], '#1a1a1a', 1.8);
+    if (lash === 3) s += pair([[76,87,-9,-1],[76.5,85,-8,-5],[78,83.5,-6,-8]], '#1a1a1a', 2.2);
+    if (lash === 4) s += pair([[78,99,-2,3],[84,100.5,0,3.5],[90,99,2,3]], '#1a1a1a', 1.5);
   }
   s += `<path d="M74,${f?75:76} Q84,${f?69:70} 94,${f?75:76} M106,${f?75:76} Q116,${f?69:70} 126,${f?75:76}" stroke="${dark}" stroke-width="${f?3:5}" fill="none" stroke-linecap="round"/>`;
   s += `<path d="M98,100 Q100,106 103,104" stroke="${shade(sk,-.3)}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const m = L.lipS;
   if (!f){
     if (L.beard === 3) s += `<path d="M58,92 Q60,134 100,138 Q140,134 142,92 Q138,112 124,118 Q112,110 100,112 Q88,110 76,118 Q62,112 58,92Z" fill="${dark}"/>`;
     if (L.beard === 2) s += `<path d="M90,124 Q100,140 110,124 Q100,129 90,124Z" fill="${dark}"/>`;
-    s += `<path d="M90,115 Q100,124 110,115" stroke="#7a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if (m === 1) s += `<path d="M88,113 Q100,129 112,113Z" fill="#7a3b2e"/><path d="M90,114 Q100,119 110,114Z" fill="#ffffff"/>`;
+    else if (m === 2) s += `<path d="M92,116 L108,116" stroke="#7a3b2e" stroke-width="3" stroke-linecap="round"/>`;
+    else if (m === 3) s += `<ellipse cx="100" cy="117" rx="4.5" ry="6" fill="#7a3b2e"/>`;
+    else s += `<path d="M90,115 Q100,124 110,115" stroke="#7a3b2e" stroke-width="3" fill="none" stroke-linecap="round"/>` + (m === 4 ? `<path d="M96,119 Q100,129 104,119Z" fill="#ff6f91"/>` : '');
     if (L.beard >= 1) s += `<path d="M85,111 Q93,104 100,108.5 Q107,104 115,111 Q107,113 100,110.5 Q93,113 85,111Z" fill="${dark}"/>`;
   } else {
     const lc = LIP[L.lip];
-    s += `<path d="M89,115 Q94,110 100,112.5 Q106,110 111,115 Q100,125 89,115Z" fill="${lc}"/><path d="M93,118 Q100,121 107,118" stroke="#ffffff" stroke-width="1.2" opacity=".5" fill="none"/>`;
+    if (m === 1) s += `<path d="M88,113 Q100,128 112,113 Q100,117 88,113Z" fill="${lc}"/><path d="M91,115 Q100,120.5 109,115 Q100,118 91,115Z" fill="#ffffff"/>`;
+    else if (m === 2) s += `<ellipse cx="100" cy="116" rx="6" ry="5" fill="${lc}"/><ellipse cx="100" cy="116" rx="2.5" ry="1.6" fill="${shade(lc,-.35)}"/>`;
+    else if (m === 4) s += `<path d="${heartD(100,114,.62)}" fill="${lc}"/>`;
+    else {
+      s += `<path d="M89,115 Q94,110 100,112.5 Q106,110 111,115 Q100,125 89,115Z" fill="${lc}"/><path d="M93,118 Q100,121 107,118" stroke="#ffffff" stroke-width="1.2" opacity=".5" fill="none"/>`;
+      if (m === 3) s += `<ellipse cx="96" cy="118.5" rx="4" ry="1.6" fill="#ffffff" opacity=".85"/><ellipse cx="104" cy="113.4" rx="2.5" ry="1" fill="#ffffff" opacity=".75"/>`;
+    }
   }
   return s;
 }
-function charSVG(L, g, vb){
+function holdSVG(L){
+  const h = L.hold;
+  if (h === 1) return `<path d="M149,206 Q160,198 168,212" stroke="#8d4a2f" stroke-width="2.5" fill="none"/><rect x="146" y="210" width="30" height="24" rx="6" fill="#ff6f91" stroke="#c94a6b" stroke-width="2"/><rect x="157" y="216" width="8" height="5" rx="2" fill="#ffbf3c"/>`;
+  if (h === 2) return `<rect x="146" y="190" width="7" height="24" rx="3" fill="#3a3a48" transform="rotate(14 149 209)"/><circle cx="154" cy="188" r="8" fill="#9aa0ad" stroke="#555a66" stroke-width="1.5"/><path d="M148,186 L160,186 M148,190 L160,190" stroke="#666b78" stroke-width="1"/>`;
+  if (h === 3) return `<path d="M149,209 L168,176" stroke="#2a1631" stroke-width="3" stroke-linecap="round"/><path d="${starD(168,174,9,3.8)}" fill="#ffbf3c" stroke="#d49a10"/>`;
+  if (h === 4) return `<path d="M149,209 L156,186 M149,209 L165,190 M149,209 L147,184" stroke="#3c9a5b" stroke-width="2.5"/>` +
+    [[156,184,'#ff6f91'],[166,189,'#ffbf3c'],[146,182,'#c77dff'],[158,175,'#ff8fab']].map(([a,b,c]) => `<circle cx="${a}" cy="${b}" r="6" fill="${c}"/><circle cx="${a}" cy="${b}" r="2" fill="rgba(255,255,255,.6)"/>`).join('');
+  if (h === 5) return `<path d="M149,209 L160,188" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="163" cy="180" r="11" fill="#ff6fae"/><path d="M156,180 a7,7 0 1,1 7,7 a4,4 0 1,1 -4,-4" stroke="#ffffff" stroke-width="2.5" fill="none"/>`;
+  if (h === 6) return `<circle cx="165" cy="224" r="12" fill="#ffffff" stroke="#2a1631" stroke-width="2"/><path d="M165,216 L171,221 L169,229 L161,229 L159,221Z" fill="#2a1631"/>`;
+  return '';
+}
+function earSVG(L){
+  const e = L.ear;
+  return [[54,106],[146,106]].map(([x,y]) => {
+    if (e === 1) return `<circle cx="${x}" cy="${y}" r="3" fill="#ffbf3c"/>`;
+    if (e === 2) return `<circle cx="${x}" cy="${y+5}" r="6" fill="none" stroke="#ffbf3c" stroke-width="2"/>`;
+    if (e === 3) return `<path d="${starD(x,y+4,5,2.2)}" fill="#ffbf3c"/>`;
+    if (e === 4) return `<circle cx="${x}" cy="${y}" r="2" fill="#ffbf3c"/><circle cx="${x}" cy="${y+6}" r="3.6" fill="#fdfbf6" stroke="#d9cfc0"/>`;
+    return '';
+  }).join('');
+}
+function nailsSVG(L){
+  if (!L.nails) return '';
+  const c = NAILS[L.nails - 1];
+  return [51,149].map(x => `<circle cx="${x-4}" cy="215" r="2" fill="${c}"/><circle cx="${x}" cy="216.5" r="2" fill="${c}"/><circle cx="${x+4}" cy="215" r="2" fill="${c}"/>`).join('');
+}
+function bgSVG(k, id){
+  const G = (a, b) => `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="200" height="300" fill="url(#${id})"/>`;
+  let s = '';
+  if (k === 1) s = G('#7fd3ff','#d8f3ff') + `<circle cx="160" cy="46" r="20" fill="#ffd166"/><rect y="196" width="200" height="40" fill="#2fa4d9"/><path d="M0,200 Q25,194 50,200 T100,200 T150,200 T200,200" stroke="#ffffff" stroke-width="3" fill="none" opacity=".7"/><rect y="236" width="200" height="64" fill="#f6d79a"/>`;
+  else if (k === 2) s = G('#1d2b5a','#5b7bc0') + [[20,30],[60,70],[150,40],[180,110],[30,140],[120,20],[90,100],[170,180],[15,210]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.5" fill="#ffffff"/>`).join('') + `<path d="M0,240 Q50,226 100,238 T200,232 L200,300 L0,300Z" fill="#f2f6ff"/>`;
+  else if (k === 3) s = G('#2a0b3d','#5a1a6e') + [[40,60,'#ff3d7f'],[160,80,'#4ecdc4'],[100,40,'#ffbf3c'],[30,180,'#9b5de5'],[175,200,'#ff9f68']].map(([x,y,c]) => `<circle cx="${x}" cy="${y}" r="26" fill="${c}" opacity=".35"/>`).join('') + `<circle cx="100" cy="16" r="13" fill="#d9dde6" stroke="#9aa0ad"/><path d="M88,12 L112,12 M87,18 L113,18 M100,3 L100,29" stroke="#9aa0ad"/><rect y="262" width="200" height="38" fill="#3b1a4d"/>`;
+  else if (k === 4) s = G('#0b0f2a','#26215a') + [[20,20],[50,90],[170,30],[140,120],[30,200],[180,220],[100,60],[70,150],[160,170]].map(([x,y],i) => `<circle cx="${x}" cy="${y}" r="${i%3 ? 1.5 : 2.5}" fill="#ffffff"/>`).join('') + `<circle cx="165" cy="70" r="18" fill="#c77dff"/><ellipse cx="165" cy="70" rx="30" ry="6" fill="none" stroke="#ffd166" stroke-width="2"/><rect y="270" width="200" height="30" fill="#5a5a7a"/>`;
+  else if (k === 5) s = G('#ffc6dd','#ffe9d1') + `<path d="M20,250 L20,150 L34,150 L34,138 L44,138 L44,150 L60,150 L60,120 L74,120 L74,108 L84,108 L84,120 L116,120 L116,108 L126,108 L126,120 L140,120 L140,150 L156,150 L156,138 L166,138 L166,150 L180,150 L180,250Z" fill="#eadcf7" stroke="#c4a6e0" stroke-width="2"/><path d="M60,120 L67,96 L74,120Z M126,120 L133,96 L140,120Z" fill="#ff8fab"/><rect y="250" width="200" height="50" fill="#a8e6a3"/>`;
+  else if (k === 6) s = G('#3a1020','#1c0a12') + `<path d="M70,300 L86,172 L114,172 L130,300Z" fill="#c8102e"/><rect x="22" y="200" width="6" height="70" fill="#ffbf3c"/><rect x="172" y="200" width="6" height="70" fill="#ffbf3c"/><path d="M28,206 Q100,226 172,206" stroke="#a8202f" stroke-width="5" fill="none"/>` + [[40,40],[150,60],[90,30],[30,110],[175,130]].map(([x,y]) => `<path d="${starD(x,y,6,2)}" fill="rgba(255,255,255,.85)"/>`).join('');
+  else if (k === 7) s = G('#9fdcff','#e6f7ff') + `<circle cx="30" cy="40" r="14" fill="#ffffff"/><circle cx="46" cy="38" r="18" fill="#ffffff"/><rect y="220" width="200" height="80" fill="#7ccf6a"/><rect x="164" y="170" width="8" height="54" fill="#8d6e63"/><circle cx="168" cy="160" r="24" fill="#3c9a5b"/><rect x="24" y="180" width="7" height="44" fill="#8d6e63"/><circle cx="27" cy="172" r="18" fill="#4fb36a"/>`;
+  else return '';
+  return s + `<ellipse cx="100" cy="287" rx="46" ry="7" fill="rgba(0,0,0,.18)"/>`;
+}
+function charSVG(L, g, vb, showBg){
   const f = g === 'f';
   const sk = SKIN[L.skin], hc = HAIRC[L.hairC], tc = CLOTH[L.topC], bc = CLOTH[L.bottomC], sc = CLOTH[L.shoes];
+  const id = 'c' + (++UID);
+  const tF = L.topP ? `url(#${id}t)` : tc, bF = L.botP ? `url(#${id}b)` : bc;
   let s = `<svg viewBox="${vb || '0 0 200 300'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`;
+  const defs = (L.topP ? patDef(id + 't', L.topP, tc, f) : '') + (L.botP ? patDef(id + 'b', L.botP, bc, f) : '');
+  if (defs) s += `<defs>${defs}</defs>`;
+  if (showBg) s += bgSVG(L.bg, id + 'g');
   s += hairBack(L, f, hc);
   s += `<rect x="81" y="206" width="15" height="72" rx="6" fill="${sk}"/><rect x="104" y="206" width="15" height="72" rx="6" fill="${sk}"/>`;
-  if (!(f && L.top === 5)) s += bottomSVG(L, f, bc);
-  s += `<ellipse cx="86" cy="281" rx="13" ry="7" fill="${sc}" stroke="${shade(sc,-.3)}" stroke-width="1.5"/><ellipse cx="114" cy="281" rx="13" ry="7" fill="${sc}" stroke="${shade(sc,-.3)}" stroke-width="1.5"/>`;
-  s += armsSVG(L, f, sk, tc);
+  if (!(f && DRESS.has(L.top))) s += bottomSVG(L, f, bc, bF);
+  s += shoesSVG(L, f, sc, sk);
+  s += armsSVG(L, f, sk, tc, tF);
+  if (f) s += nailsSVG(L);
   s += `<rect x="91" y="120" width="18" height="30" rx="6" fill="${sk}"/><rect x="91" y="132" width="18" height="8" fill="${shade(sk,-.15)}" opacity=".5"/>`;
-  s += topSVG(L, f, tc, sk);
-  s += neckAcc(L, f);
+  s += topSVG(L, f, tc, sk, tF);
+  s += neckSVG(L, f);
+  s += holdSVG(L);
   s += `<ellipse cx="58" cy="94" rx="7" ry="10" fill="${shade(sk,-.06)}"/><ellipse cx="142" cy="94" rx="7" ry="10" fill="${shade(sk,-.06)}"/>`;
-  if (f && L.acc === 0 && L.hair !== 0 && L.hair !== 3) s += `<circle cx="58" cy="106" r="3" fill="#ffbf3c"/><circle cx="142" cy="106" r="3" fill="#ffbf3c"/>`;
   s += `<ellipse cx="100" cy="88" rx="42" ry="46" fill="${sk}"/>`;
   s += face(L, f, sk, hc);
   s += hairFront(L, f, hc);
+  if (f) s += earSVG(L);
+  s += glassesSVG(L);
   s += headAcc(L, f);
   return s + '</svg>';
 }
 
 /* ---------------- editor definition ---------------- */
-const VB = {head:'34 6 132 134', face:'52 62 96 70', body:'34 122 132 106', legs:'40 194 120 100', full:'30 6 140 164'};
+const VB = {head:'30 4 140 140', face:'46 62 108 70', eyes:'62 70 76 40', mouth:'78 100 44 32', body:'34 122 132 106', legs:'40 194 120 100', feet:'58 232 84 64', neck:'64 118 72 80', full:'30 6 140 164', hand:'112 160 84 90', whole:'0 0 200 300'};
+const ODJECA = [['top','Gornji dio','it','top','body'],['topC','Boja gornjeg dijela','sw',CLOTH],['topP','Uzorak gornjeg dijela','it','pat','body'],['bottom','Donji dio','it','bottom','legs'],['bottomC','Boja donjeg dijela','sw',CLOTH],['botP','Uzorak donjeg dijela','it','pat','legs']];
+const DODACI = [['acc','Na glavi','it','acc','full'],['gls','Naočale','it','gls','face'],['neck','Oko vrata','it','neck','neck'],['hold','U ruci','it','hold','hand'],['bg','Pozadina','it','bg','whole']];
 const TABS = {
   f:[
     {id:'lice', name:'Lice', groups:[['skin','Boja kože','sw',SKIN],['eye','Boja očiju','sw',EYE],['extra','Ukras na licu','it','extra','face']]},
     {id:'kosa', name:'Kosa', groups:[['hair','Frizura','it','hair','head'],['hairC','Boja kose','sw',HAIRC]]},
-    {id:'sminka', name:'Šminka', groups:[['lip','Ruž','sw',LIP],['shadow','Sjenilo','sw0',SHADOW],['blush','Rumenilo','it','blush','face'],['lash','Trepavice','it','lash','face']]},
-    {id:'odjeca', name:'Odjeća', groups:[['top','Gornji dio','it','top','body'],['topC','Boja gornjeg dijela','sw',CLOTH],['bottom','Donji dio','it','bottom','legs'],['bottomC','Boja donjeg dijela','sw',CLOTH],['shoes','Cipele','sw',CLOTH]]},
-    {id:'dodaci', name:'Dodaci', groups:[['acc','Dodatak','it','acc','full']]}
+    {id:'sminka', name:'Šminka', groups:[['lip','Ruž','sw',LIP],['lipS','Usne','it','lipS','mouth'],['shadow','Sjenilo','sw0',SHADOW],['liner','Eyeliner','it','liner','eyes'],['lash','Trepavice','it','lash','eyes'],['blush','Rumenilo','it','blush','face'],['ear','Naušnice','it','ear','face'],['nails','Lak za nokte','sw0',NAILS]]},
+    {id:'odjeca', name:'Odjeća', groups:ODJECA},
+    {id:'obuca', name:'Obuća', groups:[['shoeT','Vrsta','it','shoeT','feet'],['shoes','Boja','sw',CLOTH]]},
+    {id:'dodaci', name:'Dodaci', groups:DODACI},
+    {id:'ormar', name:'Ormar', groups:[]}
   ],
   m:[
-    {id:'lice', name:'Lice', groups:[['skin','Boja kože','sw',SKIN],['eye','Boja očiju','sw',EYE]]},
+    {id:'lice', name:'Lice', groups:[['skin','Boja kože','sw',SKIN],['eye','Boja očiju','sw',EYE],['lipS','Usta','it','lipS','mouth']]},
     {id:'kosa', name:'Kosa', groups:[['hair','Frizura','it','hair','head'],['hairC','Boja kose','sw',HAIRC]]},
     {id:'uredi', name:'Uređivanje', groups:[['beard','Brada i brkovi','it','beard','face'],['extra','Ukras na licu','it','extra','face'],['blush','Obrazi','it','blush','face']]},
-    {id:'odjeca', name:'Odjeća', groups:[['top','Gornji dio','it','top','body'],['topC','Boja gornjeg dijela','sw',CLOTH],['bottom','Donji dio','it','bottom','legs'],['bottomC','Boja donjeg dijela','sw',CLOTH],['shoes','Tenisice','sw',CLOTH]]},
-    {id:'dodaci', name:'Dodaci', groups:[['acc','Dodatak','it','acc','full']]}
+    {id:'odjeca', name:'Odjeća', groups:ODJECA},
+    {id:'obuca', name:'Obuća', groups:[['shoeT','Vrsta','it','shoeT','feet'],['shoes','Boja','sw',CLOTH]]},
+    {id:'dodaci', name:'Dodaci', groups:DODACI},
+    {id:'ormar', name:'Ormar', groups:[]}
   ]
 };
+const wardrobe = (() => {
+  const w = store.get('salon.wardrobe', null) || {};
+  const pick = (a, g) => (Array.isArray(a) ? a : []).slice(0, 8).map(l => clean(l, g));
+  return {f:pick(w.f, 'f'), m:pick(w.m, 'm')};
+})();
+function renderWardrobe(){
+  const list = wardrobe[me.g];
+  let html = `<div class="grp"><div class="glabel">Moj ormar</div><div class="hint">Spremi izglede koji ti se sviđaju i odjeni ih jednim dodirom. Stane ih 8, a ostaju spremljeni na ovom mobitelu.</div><div class="row"><button type="button" class="btn alt" id="saveLook"${list.length >= 8 ? ' disabled' : ''}>Spremi ovaj izgled</button></div></div>`;
+  if (list.length) html += '<div class="opts">' + list.map((l, i) => `<div class="wr"><button type="button" class="opt it tall wear" data-i="${i}">${charSVG(l, me.g, VB.whole, true)}<span>Izgled ${i+1}</span></button><button type="button" class="del" data-i="${i}" aria-label="Obriši izgled ${i+1}">×</button></div>`).join('') + '</div>';
+  else html += '<div class="hint">Ormar je još prazan.</div>';
+  $('panel').innerHTML = html;
+}
+function randomLook(){
+  const L = look(), g = me.g;
+  for (const k in COUNTS){
+    if (k === 'skin' || k === 'eye') continue;
+    const labels = LABELS[k === 'topP' || k === 'botP' ? 'pat' : k];
+    const n = labels && labels[g] ? labels[g].length : COUNTS[k];
+    L[k] = Math.floor(Math.random() * n);
+  }
+  for (const k of (g === 'm' ? ONLY_F : ONLY_M)) L[k] = 0;
+  if (g === 'f'){ L.lash = 1 + Math.floor(Math.random()*4); }
+  if (Math.random() < .5) L.topP = 0;
+  if (Math.random() < .6) L.botP = 0;
+  if (Math.random() < .4) L.hold = 0;
+  if (Math.random() < .5) L.gls = 0;
+}
 
 /* ---------------- local state ---------------- */
 const saved = store.get('salon.me', null) || {};
@@ -430,7 +691,7 @@ const me = {
   t: 0, ready: false, vote: null, joined: false
 };
 let tab = TABS[me.g][TABS[me.g].findIndex(t => t.id === 'sminka')] ? 'sminka' : 'lice';
-let myCtl = {round:1, phase:'style', theme:Math.floor(Math.random()*THEMES.length)};
+let myCtl = {round:1, phase:'style', theme:Math.floor(Math.random()*THEMES.length), endsAt:0};
 const look = () => me.looks[me.g];
 const saveMe = () => store.set('salon.me', {nick:me.nick, g:me.g, looks:me.looks});
 
@@ -440,7 +701,7 @@ const ROOT = 'salonsljokica/v2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n || 10)), b => ALPHA[b % 32]).join('');
 const MYID = rid(10);
-const net = {role:null, client:null, code:'', players:{}, tmap:{}, seen:{}, ctl:null, open:false, sig:false, hostAway:false, bTimer:0, hbTimer:0, joinTimer:0, lastAsk:0};
+const net = {role:null, client:null, code:'', players:{}, tmap:{}, seen:{}, totals:{}, skew:0, ctl:null, open:false, sig:false, hostAway:false, bTimer:0, hbTimer:0, joinTimer:0, lastAsk:0};
 const selfId = () => MYID;
 const brokerFor = code => BROKERS[ALPHA.indexOf(code[0]) % BROKERS.length];
 function codeFor(bi){ let c; do { c = rid(5); } while (ALPHA.indexOf(c[0]) % BROKERS.length !== bi); return c; }
@@ -460,8 +721,8 @@ function sanitizeP(p){
 const myPresence = () => ({nick:me.nick, g:me.g, look:look(), ready:me.ready, vote:me.vote});
 function publishState(){
   if (net.role !== 'host' || !net.code) return;
-  const players = Object.entries(net.players).map(([id, p]) => ({id, ...p}));
-  pub(T(net.code, 'state'), {type:'state', players, ctl:myCtl}, {qos:0, retain:true});
+  const players = Object.entries(net.players).map(([id, p]) => ({id, ...p, score:net.totals[id] || 0}));
+  pub(T(net.code, 'state'), {type:'state', players, ctl:myCtl, now:Date.now()}, {qos:0, retain:true});
 }
 function broadcastSoon(){
   if (net.role !== 'host' || net.bTimer) return;
@@ -475,7 +736,7 @@ function push(){
 function resetNet(){
   clearTimeout(net.bTimer); clearInterval(net.hbTimer); clearTimeout(net.joinTimer);
   const old = net.client;
-  Object.assign(net, {role:null, client:null, code:'', players:{}, tmap:{}, seen:{}, ctl:null, open:false, sig:false, hostAway:false, bTimer:0, hbTimer:0, joinTimer:0, lastAsk:0});
+  Object.assign(net, {role:null, client:null, code:'', players:{}, tmap:{}, seen:{}, totals:{}, skew:0, ctl:null, open:false, sig:false, hostAway:false, bTimer:0, hbTimer:0, joinTimer:0, lastAsk:0});
   try { old && old.end(true); } catch(e){}
 }
 function hint(t, isErr){ const h = $('entryHint'); h.textContent = t; h.classList.toggle('err', !!isErr); }
@@ -506,7 +767,7 @@ function openHostOn(bi, code){
       if (!settled){
         settled = true; clearTimeout(to);
         net.role = 'host'; net.client = c; net.code = code; net.open = true;
-        myCtl = {round:1, phase:'style', theme:Math.floor(Math.random()*THEMES.length)}; lastRound = 1;
+        myCtl = {round:1, phase:'style', theme:Math.floor(Math.random()*THEMES.length), endsAt:0}; lastRound = 1; lastAward = 0;
         c.subscribe(T(code, 'in', '+'), {qos:0});
         net.hbTimer = setInterval(hostTick, 5000);
         enterSalon(); res(true);
@@ -575,8 +836,9 @@ function startGuest(code){
     if (m.type !== 'state' || !Array.isArray(m.players)) return;
     net.hostAway = false;
     const pl = {};
-    for (const p of m.players.slice(0, 12)){ const s = sanitizeP(p); const t = Number(p && p.t); if (s && typeof p.id === 'string' && Number.isFinite(t)) pl[p.id.slice(0,20)] = {...s, t}; }
+    for (const p of m.players.slice(0, 12)){ const s = sanitizeP(p); const t = Number(p && p.t); if (s && typeof p.id === 'string' && Number.isFinite(t)) pl[p.id.slice(0,20)] = {...s, t, score:int(p.score, 100000)}; }
     net.players = pl; net.ctl = cleanCtl(m.ctl);
+    if (Number.isFinite(+m.now)) net.skew = Date.now() - (+m.now);
     if (!net.open){
       net.open = true; clearTimeout(net.joinTimer); lockButtons(false); hint('');
       net.hbTimer = setInterval(() => { if (me.joined) push(); }, 10000);
@@ -615,7 +877,7 @@ function cleanCtl(c){
   const round = Math.floor(Number(c.round));
   if (!Number.isFinite(round) || round < 1 || round > 1e6) return null;
   const phase = ['style','vote','results'].includes(c.phase) ? c.phase : 'style';
-  return {round, phase, theme:int(c.theme, THEMES.length)};
+  return {round, phase, theme:int(c.theme, THEMES.length), endsAt: Number.isFinite(+c.endsAt) && +c.endsAt > 0 ? +c.endsAt : 0};
 }
 
 /* ---------------- who is playing ---------------- */
@@ -623,13 +885,13 @@ function getPlayers(){
   const list = [], sid = selfId();
   for (const [id, p] of Object.entries(net.players)){
     if (id === sid) continue;
-    list.push({peer:id, me:false, nick:p.nick, g:p.g, look:p.look, t:p.t, ready:p.ready, vote:p.vote,
+    list.push({peer:id, me:false, nick:p.nick, g:p.g, look:p.look, t:p.t, ready:p.ready, vote:p.vote, score:net.role === 'host' ? (net.totals[id] || 0) : (p.score || 0),
                ctl: net.role === 'guest' && p.t === 0 ? net.ctl : null});
   }
   if (me.joined){
     const known = net.players[sid];
     const t = net.role === 'host' ? 0 : (known ? known.t : Number.MAX_SAFE_INTEGER);
-    list.push({peer:sid, me:true, nick:me.nick, g:me.g, look:look(), t, ready:me.ready, vote:me.vote, ctl:myCtl});
+    list.push({peer:sid, me:true, nick:me.nick, g:me.g, look:look(), t, ready:me.ready, vote:me.vote, ctl:myCtl, score:net.role === 'host' ? (net.totals[sid] || 0) : (known && known.score || 0)});
   }
   list.sort((a,b) => a.t - b.t || (a.peer < b.peer ? -1 : 1));
   return {players:list.slice(0, MAXP), waiting:list.slice(MAXP)};
@@ -637,13 +899,13 @@ function getPlayers(){
 
 /* ---------------- rendering ---------------- */
 function renderEntry(){
-  $('prevF').innerHTML = charSVG(me.looks.f, 'f');
-  $('prevM').innerHTML = charSVG(me.looks.m, 'm');
+  $('prevF').innerHTML = charSVG(me.looks.f, 'f', undefined, true);
+  $('prevM').innerHTML = charSVG(me.looks.m, 'm', undefined, true);
   $('pickF').setAttribute('aria-pressed', me.g === 'f');
   $('pickM').setAttribute('aria-pressed', me.g === 'm');
 }
 function renderModel(){
-  $('model').innerHTML = charSVG(look(), me.g);
+  $('model').innerHTML = charSVG(look(), me.g, undefined, true);
   $('myName').textContent = me.nick;
 }
 function renderEditor(){
@@ -655,10 +917,11 @@ function renderEditor(){
     b.setAttribute('aria-selected', t.id === tab); b.addEventListener('click', () => { tab = t.id; renderEditor(); });
     tb.appendChild(b);
   }
+  if (tab === 'ormar'){ renderWardrobe(); return; }
   const L = look(); let html = '';
   for (const [k, label, kind, src, vb] of tabs.find(t => t.id === tab).groups){
-    if (k === 'bottom' && me.g === 'f' && L.top === 5){ html += `<div class="grp"><div class="glabel">${label}</div><div class="hint">Haljina je cijeli komplet, donji dio nije potreban.</div></div>`; continue; }
-    if (k === 'bottomC' && me.g === 'f' && L.top === 5) continue;
+    if (k === 'bottom' && me.g === 'f' && DRESS.has(L.top)){ html += `<div class="grp"><div class="glabel">${label}</div><div class="hint">Haljina je cijeli komplet, donji dio nije potreban.</div></div>`; continue; }
+    if ((k === 'bottomC' || k === 'botP') && me.g === 'f' && DRESS.has(L.top)) continue;
     html += `<div class="grp"><div class="glabel">${label}</div><div class="opts">`;
     if (kind === 'sw' || kind === 'sw0'){
       if (kind === 'sw0') html += `<button type="button" class="opt sw none" data-k="${k}" data-v="0" aria-label="Bez" aria-pressed="${L[k] === 0}"></button>`;
@@ -667,19 +930,26 @@ function renderEditor(){
     } else {
       LABELS[src][me.g].forEach((name, i) => {
         const prev = Object.assign({}, L, {[k]: i});
-        if (k === 'bottom' && me.g === 'f' && prev.top === 5) prev.top = 0;
-        html += `<button type="button" class="opt it" data-k="${k}" data-v="${i}" aria-pressed="${L[k] === i}">${charSVG(prev, me.g, VB[vb])}<span>${name}</span></button>`;
+        if (k === 'bottom' && me.g === 'f' && DRESS.has(prev.top)) prev.top = 0;
+        html += `<button type="button" class="opt it${vb === 'whole' ? ' tall' : ''}" data-k="${k}" data-v="${i}" aria-pressed="${L[k] === i}">${charSVG(prev, me.g, VB[vb], k === 'bg')}<span>${name}</span></button>`;
       });
     }
     html += '</div></div>';
   }
   $('panel').innerHTML = html;
 }
+const saveWardrobe = () => store.set('salon.wardrobe', wardrobe);
 $('panel').addEventListener('click', e => {
-  const b = e.target.closest('.opt'); if (!b) return;
   if (state().ctl.phase === 'vote') return;
-  const k = b.dataset.k, v = int(b.dataset.v, COUNTS[k]);
-  look()[k] = v; saveMe(); renderModel(); renderEditor(); push(); renderRoom();
+  const list = wardrobe[me.g];
+  if (e.target.closest('#saveLook')){ if (list.length < 8){ list.push(clean(look(), me.g)); saveWardrobe(); } renderEditor(); return; }
+  const del = e.target.closest('.del');
+  if (del){ list.splice(int(del.dataset.i, 8), 1); saveWardrobe(); renderEditor(); return; }
+  const w = e.target.closest('.wear');
+  if (w){ const l = list[int(w.dataset.i, 8)]; if (l){ me.looks[me.g] = clean(l, me.g); saveMe(); renderModel(); push(); renderRoom(); } return; }
+  const b = e.target.closest('.opt[data-k]'); if (!b) return;
+  const k = b.dataset.k; if (!(k in COUNTS)) return;
+  look()[k] = int(b.dataset.v, COUNTS[k]); saveMe(); renderModel(); renderEditor(); push(); renderRoom();
 });
 
 function state(){
@@ -689,13 +959,13 @@ function state(){
   if (leader && !leader.me && leader.ctl) ctl = leader.ctl;
   return {players, waiting, leader, ctl, amLeader: !leader || leader.me};
 }
-let lastRound = myCtl.round, lastPhase = myCtl.phase;
+let lastRound = myCtl.round, lastPhase = myCtl.phase, lastPbSig = '', lastAward = 0;
 function syncCtl(st){
   if (!me.joined) return;
   let changed = false;
   if (!st.amLeader && st.leader && st.leader.ctl){
     const c = st.leader.ctl;
-    if (c.round !== myCtl.round || c.phase !== myCtl.phase || c.theme !== myCtl.theme){ myCtl = {...c}; changed = true; }
+    if (c.round !== myCtl.round || c.phase !== myCtl.phase || c.theme !== myCtl.theme || c.endsAt !== myCtl.endsAt){ myCtl = {...c}; changed = true; }
   }
   if (myCtl.round !== lastRound){ me.ready = false; me.vote = null; lastRound = myCtl.round; changed = true; }
   lastPhase = myCtl.phase;
@@ -730,7 +1000,9 @@ function renderRoom(){
   const locked = ctl.phase === 'vote';
   $('drawer').classList.toggle('locked', locked); $('lockMsg').hidden = !locked;
 
-  // phase box
+  // phase box (rebuilt only when something in it changes, so the theme list stays open)
+  const pbSig = JSON.stringify([amIn, ctl.phase, ctl.theme, ctl.round, !!ctl.endsAt, st.amLeader, me.ready, me.vote, players.map(p => p.ready), leader && leader.nick]);
+  if (pbSig !== lastPbSig){ lastPbSig = pbSig;
   const pb = $('phaseBox'); pb.textContent = '';
   const msg = document.createElement('div'); msg.className = 'msg';
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = txt; b.addEventListener('click', fn); pb.appendChild(b); return b; };
@@ -742,20 +1014,33 @@ function renderRoom(){
     pb.appendChild(msg);
     btn(me.ready ? 'Još uređujem' : (me.g === 'f' ? 'Gotova sam!' : 'Gotov sam!'), me.ready ? 'soft' : '', () => { me.ready = !me.ready; push(); renderRoom(); });
     if (st.amLeader){
-      btn('Svi na glasanje!', 'alt', () => setCtl({phase:'vote'}));
-      btn('Druga tema', 'soft', () => { let t; do { t = Math.floor(Math.random()*THEMES.length); } while (t === ctl.theme); setCtl({theme:t}); });
+      btn('Svi na glasanje!', 'alt', () => setCtl({phase:'vote', endsAt:0}));
+      const row = document.createElement('div'); row.className = 'ctlrow';
+      const lb = document.createElement('label'); lb.textContent = 'Tema:'; lb.htmlFor = 'themeSel'; row.appendChild(lb);
+      const sel = document.createElement('select'); sel.id = 'themeSel';
+      THEMES.forEach(([n], i) => { const o = document.createElement('option'); o.value = i; o.textContent = n; o.selected = i === ctl.theme; sel.appendChild(o); });
+      sel.addEventListener('change', () => setCtl({theme:int(sel.value, THEMES.length)}));
+      row.appendChild(sel);
+      row.appendChild(btn('Nasumična', 'soft mini', () => { let t; do { t = Math.floor(Math.random()*THEMES.length); } while (t === myCtl.theme); setCtl({theme:t}); }));
+      pb.appendChild(row);
+      const row2 = document.createElement('div'); row2.className = 'ctlrow';
+      const lb2 = document.createElement('span'); lb2.textContent = 'Štoperica:'; row2.appendChild(lb2);
+      for (const min of [1, 2, 3, 5]) row2.appendChild(btn(min + ' min', 'soft mini', () => setCtl({endsAt:Date.now() + min*60000})));
+      if (ctl.endsAt) row2.appendChild(btn('Bez', 'soft mini', () => setCtl({endsAt:0})));
+      pb.appendChild(row2);
     }
   } else if (ctl.phase === 'vote'){
     msg.textContent = me.vote && me.vote.r === ctl.round ? 'Glas je dan. Možeš ga promijeniti dolje na pisti.' : 'Daj srce najljepšem izgledu dolje na pisti. Za sebe ne možeš glasati.';
     pb.appendChild(msg);
-    if (st.amLeader) btn('Pokaži rezultate', 'alt', () => setCtl({phase:'results'}));
+    if (st.amLeader) btn('Pokaži rezultate', 'alt', () => { awardRound(); setCtl({phase:'results'}); });
     else { const m2 = document.createElement('div'); m2.className = 'msg'; m2.textContent = `${lname} otkriva rezultate`; pb.appendChild(m2); }
   } else {
     msg.textContent = 'Rezultati su na pisti.'; pb.appendChild(msg);
-    if (st.amLeader) btn('Nova runda, nova tema', '', () => { let t; do { t = Math.floor(Math.random()*THEMES.length); } while (t === ctl.theme); setCtl({round:ctl.round+1, phase:'style', theme:t}); });
+    if (st.amLeader) btn('Nova runda, nova tema', '', () => { let t; do { t = Math.floor(Math.random()*THEMES.length); } while (t === ctl.theme); setCtl({round:ctl.round+1, phase:'style', theme:t, endsAt:0}); });
     else { const m2 = document.createElement('div'); m2.className = 'msg'; m2.textContent = `${lname} pokreće novu rundu`; pb.appendChild(m2); }
   }
 
+  }
   // runway
   const counts = voteCounts(players, ctl.round);
   let list = players.slice();
@@ -766,7 +1051,7 @@ function renderRoom(){
     const c = document.createElement('div'); c.className = 'pc' + (p.me ? ' me' : '');
     const won = ctl.phase === 'results' && best > 0 && (counts[p.peer]||0) === best;
     if (won) c.classList.add('win');
-    const fig = document.createElement('div'); fig.className = 'fig'; fig.innerHTML = charSVG(p.look, p.g); c.appendChild(fig);
+    const fig = document.createElement('div'); fig.className = 'fig'; fig.innerHTML = charSVG(p.look, p.g, undefined, true); c.appendChild(fig);
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = p.nick; c.appendChild(nm);
     const tags = document.createElement('div'); tags.className = 'tags';
     const tag = (t, cls) => { const s = document.createElement('span'); s.className = 'tag ' + (cls || ''); s.textContent = t; tags.appendChild(s); };
@@ -774,6 +1059,7 @@ function renderRoom(){
     if (leader && p.peer === leader.peer) tag('vodi igru');
     if (ctl.phase === 'style') tag(p.ready ? (p.g === 'f' ? 'gotova' : 'gotov') : 'uređuje', p.ready ? 'ok' : '');
     if (won) tag(p.g === 'f' ? 'Pobjednica!' : 'Pobjednik!', 'gold');
+    if (p.score) tag('ukupno ♥ ' + p.score);
     c.appendChild(tags);
     if (ctl.phase === 'results'){ const h = document.createElement('div'); h.className = 'hearts'; h.textContent = '♥ ' + (counts[p.peer]||0); c.appendChild(h); }
     if (ctl.phase === 'vote' && amIn && !p.me){
@@ -794,6 +1080,7 @@ function renderRoom(){
 
 function showSalon(on){
   $('entry').hidden = on; $('salon').hidden = !on; $('runway').hidden = !on;
+  lastPbSig = '';
   if (on){ renderModel(); renderEditor(); }
   else renderEntry();
   renderRoom();
@@ -820,10 +1107,33 @@ $('leaveBtn').addEventListener('click', () => { leave(); hint(''); });
 $('copyBtn').addEventListener('click', () => {
   const url = location.origin + location.pathname + '#' + net.code;
   const ok = () => { $('copyBtn').textContent = 'Kopirano!'; setTimeout(() => $('copyBtn').textContent = 'Kopiraj poveznicu', 1500); };
-  if (navigator.share){ navigator.share({title:'Salon Šljokica', text:'Dođi u moj salon! Kod: ' + net.code, url}).catch(() => {}); return; }
+  if (navigator.share){ navigator.share({title:'Salon Cviki', text:'Dođi u moj salon! Kod: ' + net.code, url}).catch(() => {}); return; }
   if (navigator.clipboard) navigator.clipboard.writeText(url).then(ok, () => prompt('Kopiraj poveznicu:', url));
 });
 addEventListener('pagehide', () => { if (me.joined && net.role === 'guest') pub(T(net.code, 'in', MYID), {type:'bye'}); });
+
+/* ---------------- rounds: points, timer, surprise ---------------- */
+function awardRound(){
+  if (net.role !== 'host' || lastAward === myCtl.round) return;
+  lastAward = myCtl.round;
+  const c = voteCounts(getPlayers().players, myCtl.round);
+  for (const id in c) net.totals[id] = (net.totals[id] || 0) + c[id];
+}
+setInterval(() => {
+  const el = $('timerTxt');
+  if (!me.joined){ el.hidden = true; return; }
+  const st = state(), ctl = myCtl;
+  if (ctl.phase !== 'style' || !ctl.endsAt){ el.hidden = true; return; }
+  const now = net.role === 'guest' ? Date.now() - net.skew : Date.now();
+  const left = Math.max(0, Math.ceil((ctl.endsAt - now) / 1000));
+  el.hidden = false; el.textContent = 'Još ' + Math.floor(left/60) + ':' + String(left%60).padStart(2, '0');
+  el.classList.toggle('hurry', left <= 15);
+  if (left === 0 && st.amLeader) setCtl({phase:'vote', endsAt:0});
+}, 500);
+$('randBtn').addEventListener('click', () => {
+  if (state().ctl.phase === 'vote') return;
+  randomLook(); saveMe(); renderModel(); renderEditor(); push(); renderRoom();
+});
 
 /* ---------------- boot ---------------- */
 const hashCode = location.hash.slice(1).toUpperCase().replace(/[^A-Z0-9]/g, '');
