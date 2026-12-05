@@ -501,7 +501,7 @@ function openHostOn(bi, code){
   return new Promise(res => {
     const c = mq(BROKERS[bi], {topic:T(code, 'state'), payload:enc({type:'away'}), qos:1, retain:true});
     let settled = false;
-    const to = setTimeout(() => { if (!settled){ settled = true; try { c.end(true); } catch(e){} res(false); } }, 9000);
+    const to = setTimeout(() => { if (!settled){ settled = true; try { c.end(true); } catch(e){} res(false); } }, 6000);
     c.on('connect', () => {
       if (!settled){
         settled = true; clearTimeout(to);
