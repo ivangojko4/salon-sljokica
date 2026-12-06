@@ -908,7 +908,7 @@ const look = () => me.looks[me.g];
 const saveMe = () => store.set('salon.me', {nick:me.named ? me.nick : '', g:me.g, looks:me.looks});
 
 /* ---------------- networking: everyone talks through a public MQTT message server over a normal secure web connection ---------------- */
-const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+const BROKERS = ['wss://test.mosquitto.org:8081/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
 const ROOT = 'salonsljokica/v2/';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const rid = n => Array.from(crypto.getRandomValues(new Uint8Array(n || 10)), b => ALPHA[b % 32]).join('');
@@ -1032,7 +1032,8 @@ function startGuest(code){
     if (net.client !== c) return;
     net.sig = true;
     c.subscribe([T(code, 'state'), T(code, 'to', MYID)], {qos:0});
-    if (net.open) push();
+    // say hello right away: the host answers with the salon state, even if the server keeps no saved copy
+    pub(T(code, 'in', MYID), {type:'me', p:myPresence()});
     renderRoom();
   });
   const down = () => { if (net.client === c){ net.sig = false; renderRoom(); } };
